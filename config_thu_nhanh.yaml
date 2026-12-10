@@ -1,0 +1,84 @@
+# Cau hinh nho de thu nhanh (~1 phut). Ket qua ghi vao results_thu_nhanh/, KHONG dung cho bao cao.
+hat_giong_goc: 20262
+du_lieu:
+  n: 500
+  d: 50
+  cau_hinh_goc:
+    ti_le_thang_do: 100
+    tuong_quan: 0.0
+    do_thua: 0.0
+    lech_tam: 0.0
+  ho_du_lieu:
+    ti_le_thang_do:
+    - 1
+    - 100
+    do_thua:
+    - 0.0
+    - 0.9
+  luu_thua_dang_csr: true
+  do_lech_nhieu: 0.5
+bai_toan:
+  mo_hinh:
+  - tuyen_tinh
+  - logistic
+  lambda_l2: 0.0001
+  trang_thai:
+  - tho
+  - zscore
+  doi_chung:
+    logistic_gtol: 1.0e-12
+    logistic_maxiter: 200
+thuat_toan:
+  danh_sach:
+  - gd
+  - nesterov
+  - adam
+  - lbfgs
+  nguoi_phu_trach:
+    gd: Tran Ngoc Thong
+    nesterov: Dong Thanh Tuan
+    adam: Luong Trong Thien
+    lbfgs: Vu Van Thang
+  dung:
+    nguong_hut_tuong_doi: 1.0e-06
+    tran_vong_lap: 2000
+    nguong_am_cho_phep: 1.0e-09
+  khoi_tao:
+    do_lech_chuan: 0.1
+  adam:
+    beta1: 0.9
+    beta2: 0.999
+    epsilon: 1.0e-08
+    luoi_buoc_hoc:
+    - 0.001
+    - 0.01
+    - 0.1
+    - 1.0
+    hat_giong_do_buoc: 999
+  lbfgs:
+    so_cap_lich_su: 10
+do_dac:
+  so_hat_giong: 3
+  do_bo_nho: true
+  so_vong_do_bo_nho: 50
+  chi_phi:
+    kich_co_n:
+    - 250
+    - 500
+    - 1000
+    - 2000
+    so_vong_co_dinh: 50
+    so_lan_lap: 3
+  khoang_tin_cay:
+    muc: 0.95
+  do_phu:
+    bat: true
+    so_lan_mo_phong: 5
+    so_hat_giong_tham_chieu: 10
+    mo_hinh: tuyen_tinh
+    thuat_toan: gd
+    ho: ti_le_thang_do
+    muc: 10
+dau_ra:
+  thu_muc: results_thu_nhanh
+  dpi: 150

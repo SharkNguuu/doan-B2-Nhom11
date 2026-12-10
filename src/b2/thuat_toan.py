@@ -1,0 +1,97 @@
+"""Bon thuat toan toi uu, dung chung mot bo dung.
+
+Tieu chuan dung chung (KHUNG CHUNG, da cai): do hut tuong doi
+    (f(theta_k) - f*) / (f(theta_0) - f*) <= nguong,  hoac cham tran so vong lap.
+QUY UOC: moi thuat toan goi bo_dung.ghi(f_k) DUNG MOT LAN cho theta_0 va mot lan sau moi
+vong lap, va dung ngay khi ghi() tra True. Nho vay "so vong" co cung nghia o moi thuat toan.
+
+Moi thuat toan co chu ky: ten(bt, theta0, bo_dung, **tham_so) -> theta cuoi.
+Tham so nhan duoc (do thi_nghiem._tham_so truyen vao):
+    gd, nesterov: L, mu          adam: buoc_hoc, beta1, beta2, epsilon
+    lbfgs: so_cap_lich_su
+Ham phai nhan **_ de bo qua tham so khong dung.
+
+PHU TRACH: gd -> Thong · nesterov -> Tuan · adam -> Thien · lbfgs -> Thang
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from . import LoiDoDac
+from .bai_toan import BaiToan
+
+
+class BoDung:
+    """Ghi lich su do hut tuong doi va quyet dinh dung. (KHUNG CHUNG — da cai.)
+
+    f_sao = None: che do chi dem vong (dung cho do chi phi), dung khi so_vong >= tran.
+    """
+
+    def __init__(self, f_sao: float | None, nguong: float, tran: int,
+                 nguong_am: float = 1e-9, luu_lich_su: bool = False):
+        self.f_sao, self.nguong, self.tran, self.nguong_am = f_sao, nguong, tran, nguong_am
+        self.luu_lich_su = luu_lich_su
+        self.f0: float | None = None
+        self.so_vong = -1
+        self.hut_cuoi = float("nan")
+        self.hoi_tu = False
+        self.lich_su: list[float] = []
+
+    def ghi(self, f_k: float) -> bool:
+        """Ghi f tai diem hien tai; tra ve True neu phai dung."""
+        self.so_vong += 1
+        if self.f_sao is None:
+            return self.so_vong >= self.tran
+        if self.f0 is None:
+            self.f0 = f_k
+        mau = self.f0 - self.f_sao
+        hut = (f_k - self.f_sao) / mau if mau > 0 else 0.0
+        if hut < -self.nguong_am:
+            raise LoiDoDac(f"f(theta_k) < f* : do hut tuong doi {hut:.3e}; nghiem doi chung sai")
+        self.hut_cuoi = hut
+        if self.luu_lich_su:
+            self.lich_su.append(hut)
+        if hut <= self.nguong:
+            self.hoi_tu = True
+            return True
+        return self.so_vong >= self.tran
+
+
+def gd(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, **_) -> np.ndarray:
+    """Ha gradient buoc co dinh 1/L."""
+    # TODO(Thong): cai dat. Dung bt.f_va_grad de lay f (cho bo_dung) va gradient cung luc.
+    raise NotImplementedError("TODO(Thong): gd")
+
+
+def nesterov(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, mu: float,
+             **_) -> np.ndarray:
+    """Gia toc Nesterov cho ham loi manh.
+
+    mu: hang so loi manh. Tuyen tinh: tri rieng nho nhat cua Hessian (chinh xac).
+    Logistic: lay tai w* la uoc luong cuc bo — phai ban trong bao cao.
+    """
+    # TODO(Tuan): cai dat, chon he so dong luong theo kappa = L / mu va ghi ro trong bao cao.
+    #   Luu y: gradient tinh tai diem ngoai suy y, con bo_dung can f tai theta.
+    raise NotImplementedError("TODO(Tuan): nesterov")
+
+
+def adam(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, buoc_hoc: float,
+         beta1: float, beta2: float, epsilon: float, **_) -> np.ndarray:
+    """Adam dung gradient day du (khong ngau nhien), co hieu chinh do lech."""
+    # TODO(Thien): cai dat.
+    raise NotImplementedError("TODO(Thien): adam")
+
+
+def lbfgs(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, so_cap_lich_su: int,
+          **_) -> np.ndarray:
+    """L-BFGS lay tu thu vien (SciPy L-BFGS-B), nhung DUNG theo bo_dung chung.
+
+    Phai tat moi tieu chuan dung noi bo cua thu vien, va goi bo_dung.ghi() moi vong
+    (goi y: tham so callback; nem StopIteration de dung som).
+    """
+    # TODO(Thang): cai dat; ghi ro ham va phien ban SciPy trong README.
+    raise NotImplementedError("TODO(Thang): lbfgs")
+
+
+THUAT_TOAN = {"gd": gd, "nesterov": nesterov, "adam": adam, "lbfgs": lbfgs}

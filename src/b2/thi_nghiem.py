@@ -1,0 +1,155 @@
+"""Ba thi nghiem: luoi chinh, do chi phi theo n, kiem tra do phu cua khoang tin cay.
+
+PHU TRACH: chuan_bi, chay_luoi_chinh -> KHUNG CHUNG (da cai; ai sua thi bao ca nhom)
+           tinh_khoang_tin_cay, kiem_tra_do_phu -> Thien · chay_chi_phi -> Thang
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from .bai_toan import BaiToan, PhepChuanHoa, nghiem_doi_chung, tao_bai_toan
+from .cau_hinh import CauHinhDuLieu, liet_ke_cau_hinh, sinh_rng
+from .do_dac import chay_mot_lan, do_bo_nho_dinh, do_buoc_hoc_adam
+from .sinh_du_lieu import do_dac_tinh, sinh_du_lieu
+
+log = logging.getLogger("b2")
+
+
+@dataclass
+class BaiToanDaChuanBi:
+    bt: BaiToan
+    theta0: np.ndarray
+    f_sao: float
+    L: float
+    mu: float
+    kappa: float
+
+
+def chuan_bi(ch: dict, c: CauHinhDuLieu, nhan_hat_giong: tuple, mo_hinh: str,
+             n: int | None = None) -> tuple[dict[str, BaiToanDaChuanBi], dict]:
+    """Sinh du lieu, tinh nghiem doi chung, dung bai toan o moi trang thai.
+
+    Diem khoi tao sinh MOT lan tren he zscore roi doi ve he goc, nen o moi trang thai
+    theta_0 ung voi cung mot mo hinh.
+    """
+    dl_ch, bt_ch = ch["du_lieu"], ch["bai_toan"]
+    n = n or dl_ch["n"]
+    goc = ch["hat_giong_goc"]
+    du_lieu = sinh_du_lieu(c, n, dl_ch["d"], sinh_rng(goc, "du_lieu", c.ma, n, *nhan_hat_giong),
+                           dl_ch["do_lech_nhieu"], dl_ch["luu_thua_dang_csr"])
+    X = du_lieu.X
+    y = du_lieu.y_tuyen_tinh if mo_hinh == "tuyen_tinh" else du_lieu.y_logistic
+    lam = bt_ch["lambda_l2"]
+    theta_sao_goc = nghiem_doi_chung(X, y, mo_hinh, lam, bt_ch["doi_chung"]["logistic_gtol"],
+                                     bt_ch["doi_chung"]["logistic_maxiter"])
+    rng0 = sinh_rng(goc, "khoi_tao", c.ma, n, mo_hinh, *nhan_hat_giong)
+    u = rng0.normal(0.0, ch["thuat_toan"]["khoi_tao"]["do_lech_chuan"], X.shape[1] + 1)
+    theta0_goc = PhepChuanHoa(X, "zscore").ve_goc(u)
+
+    ket_qua = {}
+    for tt in bt_ch["trang_thai"]:
+        bt, phep = tao_bai_toan(X, y, mo_hinh, lam, tt)
+        theta_sao = phep.sang_trang_thai(theta_sao_goc)
+        ev = np.linalg.eigvalsh(bt.hessian(theta_sao))
+        ket_qua[tt] = BaiToanDaChuanBi(bt, phep.sang_trang_thai(theta0_goc), bt.f(theta_sao),
+                                       bt.hang_so_lipschitz(), float(ev[0]),
+                                       float(ev[-1] / ev[0]))
+    return ket_qua, do_dac_tinh(X)
+
+
+def _tham_so(ch: dict, ten: str, p: BaiToanDaChuanBi, buoc_hoc: float | None) -> dict:
+    tt = ch["thuat_toan"]
+    if ten == "adam":
+        return {k: tt["adam"][k] for k in ("beta1", "beta2", "epsilon")} | {"buoc_hoc": buoc_hoc}
+    if ten == "lbfgs":
+        return {"so_cap_lich_su": tt["lbfgs"]["so_cap_lich_su"]}
+    return {"L": p.L, "mu": p.mu}
+
+
+def chay_luoi_chinh(ch: dict) -> tuple[pd.DataFrame, dict]:
+    """Luoi chinh: cau hinh x mo hinh x trang thai x thuat toan x hat giong."""
+    dung = ch["thuat_toan"]["dung"]
+    nguong, tran, am = dung["nguong_hut_tuong_doi"], dung["tran_vong_lap"], dung["nguong_am_cho_phep"]
+    ds_tt = ch["thuat_toan"]["danh_sach"]
+    adam_ch = ch["thuat_toan"]["adam"]
+    dong, lich_su = [], {}
+    cac_cau_hinh = liet_ke_cau_hinh(ch)
+    for ci, c in enumerate(cac_cau_hinh):
+        log.info("cau hinh %d/%d: %s", ci + 1, len(cac_cau_hinh), c.ma)
+        for mo_hinh in ch["bai_toan"]["mo_hinh"]:
+            buoc_adam = {}
+            if "adam" in ds_tt:   # do buoc hoc tren hat giong rieng
+                pb, _ = chuan_bi(ch, c, ("do_buoc", adam_ch["hat_giong_do_buoc"]), mo_hinh)
+                for tt, p in pb.items():
+                    buoc_adam[tt] = do_buoc_hoc_adam(p.bt, p.theta0, p.f_sao,
+                                                     adam_ch["luoi_buoc_hoc"], nguong, tran, am,
+                                                     _tham_so(ch, "adam", p, None))
+                log.info("  %s: buoc hoc Adam chon duoc %s", mo_hinh, buoc_adam)
+            for i in range(ch["do_dac"]["so_hat_giong"]):
+                pb, dac_tinh = chuan_bi(ch, c, ("danh_gia", i), mo_hinh)
+                for tt, p in pb.items():
+                    for ten in ds_tt:
+                        ts = _tham_so(ch, ten, p, buoc_adam.get(tt))
+                        kq = chay_mot_lan(ten, p.bt, p.theta0, p.f_sao, nguong, tran, am, ts,
+                                          luu_lich_su=(i == 0))
+                        bo_nho = None
+                        if ch["do_dac"]["do_bo_nho"] and i == 0:
+                            bo_nho = do_bo_nho_dinh(ten, p.bt, p.theta0,
+                                                    ch["do_dac"]["so_vong_do_bo_nho"], ts)
+                        if i == 0:
+                            lich_su[(c.ma, mo_hinh, tt, ten)] = kq.lich_su
+                        dong.append({**c.__dict__, "ma_cau_hinh": c.ma, **dac_tinh,
+                                     "mo_hinh": mo_hinh, "trang_thai": tt, "thuat_toan": ten,
+                                     "hat_giong": i, "n": p.bt.n, "nnz": p.bt.nnz,
+                                     "kappa": p.kappa, "L": p.L, "mu": p.mu,
+                                     "buoc_hoc": ts.get("buoc_hoc"),
+                                     "so_vong": kq.so_vong, "so_lan_grad": kq.so_lan_grad,
+                                     "so_lan_f": kq.so_lan_f, "thoi_gian_s": kq.thoi_gian_s,
+                                     "bo_nho_byte": bo_nho, "hut_cuoi": kq.hut_cuoi,
+                                     "hoi_tu": kq.hoi_tu})
+            log.info("  %s: xong %d hat giong", mo_hinh, ch["do_dac"]["so_hat_giong"])
+    return pd.DataFrame(dong), lich_su
+
+
+def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame) -> pd.DataFrame:
+    """Ti so tho / zscore cua so vong VA cua thoi gian, ghep cap theo hat giong.
+
+    df: bang tra ve tu chay_luoi_chinh. Moi dong ket qua ung voi (ho, muc, mo_hinh, thuat_toan).
+    Cot bat buoc (hinh_ket_qua_chinh doc cac cot nay):
+      ho, muc, mo_hinh, thuat_toan, so_cap_dung, so_cap_cham_tran,
+      ti_so_vong, ti_so_vong_duoi, ti_so_vong_tren,
+      ti_so_thoi_gian, ti_so_thoi_gian_duoi, ti_so_thoi_gian_tren
+    Cap co lan cham tran: loai khoi khoang tin cay va DEM RIENG (so_cap_cham_tran).
+    """
+    # TODO(Thien): cai dat bang thong_ke.khoang_tin_cay_log_ti_so.
+    raise NotImplementedError("TODO(Thien): tinh_khoang_tin_cay")
+
+
+def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Do thoi gian moi vong theo n (ch["do_dac"]["chi_phi"]), va do doc log-log.
+
+    Tra ve (bang_chi_phi, bang_do_doc).
+      bang_chi_phi: moi dong mot (cau hinh, mo hinh, trang thai, thuat toan, n), co cot
+        ma_cau_hinh, mo_hinh, trang_thai, thuat_toan, n, nnz, so_vong, so_lan_grad,
+        thoi_gian_s, thoi_gian_moi_vong_s
+      bang_do_doc: moi dong mot (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) kem do_doc.
+    Goi y: chay so vong co dinh voi BoDung che do chi dem (f_sao=None); lap vai lan, lay
+    trung vi; do ca cau hinh goc va cau hinh thua nhat (thi nghiem nghich).
+    """
+    # TODO(Thang): cai dat bang chuan_bi(..., n=n) va chay_mot_lan.
+    raise NotImplementedError("TODO(Thang): chay_chi_phi")
+
+
+def kiem_tra_do_phu(ch: dict) -> pd.DataFrame:
+    """Dung lai khoang tin cay nhieu lan (ch["do_dac"]["do_phu"]) va dem ti le khoang chua
+    gia tri tham chieu (trung binh tren nhieu hat giong RIENG).
+
+    Tra ve bang co cot: lan, k, duoi_log, tren_log, chua_tham_chieu.
+    """
+    # TODO(Thien): cai dat.
+    raise NotImplementedError("TODO(Thien): kiem_tra_do_phu")

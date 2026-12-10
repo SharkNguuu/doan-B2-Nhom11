@@ -1,0 +1,66 @@
+"""Ve hinh vao results/. Moi hinh doc so lieu tu cac bang da ghi, khong tinh lai.
+
+Moi hinh: co nhan truc, don vi, chu giai; luu .png voi dpi = ch["dau_ra"]["dpi"];
+tra ve duong dan tep. KHONG dung plt.show().
+
+PHU TRACH: h1, h2 -> Thong · h3 (KET QUA CHINH) -> Thien · h4 -> Thang · h5 -> Tuan
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from .cau_hinh import cau_hinh_goc  # noqa: E402
+
+MAU = {"gd": "#1f77b4", "nesterov": "#ff7f0e", "adam": "#2ca02c", "lbfgs": "#d62728"}
+NET = {"tho": "-", "zscore": "--", "co_gian": ":"}
+TEN_HO = {"ti_le_thang_do": "Ti le thang do (sd max/min)", "tuong_quan": "He so tuong quan",
+          "do_thua": "Do thua", "lech_tam": "Lech tam (|mu|/sd)"}
+
+
+def _duong_ho(ch: dict, df: pd.DataFrame, ten_ho: str) -> pd.DataFrame:
+    goc = cau_hinh_goc(ch)
+    ma = {goc.thay(ten_ho, m).ma: m for m in ch["du_lieu"]["ho_du_lieu"][ten_ho]}
+    con = df[df.ma_cau_hinh.isin(ma)].copy()
+    con["muc"] = con.ma_cau_hinh.map(ma)
+    return con
+
+
+def hinh_so_vong(ch: dict, df: pd.DataFrame, ra: Path) -> Path:
+    """h1_so_vong_theo_dac_tinh.png: so vong (trung vi tren hat giong) theo tung ho dac tinh,
+    moi thuat toan mot mau, tho / zscore hai kieu net; danh dau tran vong lap."""
+    # TODO(Thong): cai dat.
+    raise NotImplementedError("TODO(Thong): hinh_so_vong")
+
+
+def hinh_so_dieu_kien(ch: dict, df: pd.DataFrame, ra: Path) -> Path:
+    """h2_so_dieu_kien.png: kappa Hessian truoc va sau chuan hoa theo tung ho dac tinh (truc log)."""
+    # TODO(Thong): cai dat.
+    raise NotImplementedError("TODO(Thong): hinh_so_dieu_kien")
+
+
+def hinh_ket_qua_chinh(ch: dict, ktc: pd.DataFrame, ra: Path) -> Path:
+    """h3_ket_qua_chinh_ti_so.png — KET QUA CHINH: ti so tho / zscore (so vong va thoi gian)
+    kem khoang tin cay 95%, cho moi thuat toan, moi ho / muc. ktc: bang tu tinh_khoang_tin_cay."""
+    # TODO(Thien): cai dat.
+    raise NotImplementedError("TODO(Thien): hinh_ket_qua_chinh")
+
+
+def hinh_chi_phi(ch: dict, cp: pd.DataFrame, ra: Path) -> Path:
+    """h4_chi_phi_log_log.png: thoi gian moi vong theo n tren thang log hai chieu."""
+    # TODO(Thang): cai dat.
+    raise NotImplementedError("TODO(Thang): hinh_chi_phi")
+
+
+def hinh_hoi_tu(ch: dict, lich_su: dict, ra: Path) -> Path:
+    """h5_duong_hoi_tu.png: do hut tuong doi theo vong lap (hat giong 0) o mot cau hinh kho.
+    lich_su: dict khoa (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) -> list do hut."""
+    # TODO(Tuan): cai dat.
+    raise NotImplementedError("TODO(Tuan): hinh_hoi_tu")
