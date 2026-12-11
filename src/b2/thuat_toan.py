@@ -75,9 +75,30 @@ def nesterov(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, mu: flo
     mu: hang so loi manh. Tuyen tinh: tri rieng nho nhat cua Hessian (chinh xac).
     Logistic: lay tai w* la uoc luong cuc bo — phai ban trong bao cao.
     """
-    # TODO(Tuan): cai dat, chon he so dong luong theo kappa = L / mu va ghi ro trong bao cao.
-    #   Luu y: gradient tinh tai diem ngoai suy y, con bo_dung can f tai theta.
-    raise NotImplementedError("TODO(Tuan): nesterov")
+    if not np.isfinite(L) or L <= 0.0:
+        raise ValueError("L phai la so huu han duong")
+    if not np.isfinite(mu) or mu <= 0.0:
+        raise ValueError("mu phai la so huu han duong")
+    if mu > L * (1.0 + 1e-12):
+        raise ValueError("mu khong duoc lon hon L")
+
+    x = np.asarray(theta0, dtype=float).copy()
+    if x.ndim != 1:
+        raise ValueError("theta0 phai la vector mot chieu")
+    sqrt_ratio = np.sqrt(min(mu / L, 1.0))
+    beta = (1.0 - sqrt_ratio) / (1.0 + sqrt_ratio)
+    y = x.copy()
+
+    # BoDung ghi f(x_0) va sau do dung mot lan cho moi x_k.
+    if bo_dung.ghi(bt.f(x)):
+        return x
+    while True:
+        _, grad_y = bt.f_va_grad(y)
+        x_moi = y - grad_y / L
+        if bo_dung.ghi(bt.f(x_moi)):
+            return x_moi
+        y = x_moi + beta * (x_moi - x)
+        x = x_moi
 
 
 def adam(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, buoc_hoc: float,
