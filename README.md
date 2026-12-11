@@ -15,11 +15,24 @@ Chi tiết ở `report/phan_cong.md`.
 
 ## Cách cài
 
+Cần Python 3.13 (đã thử với 3.13.0). Chạy từ thư mục gốc của kho:
+
 ```
+git clone https://github.com/SharkNguuu/doan-B2-Nhom11.git
+cd doan-B2-Nhom11
 python -m venv .venv
-.venv\Scripts\activate        # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+pytest -q                       # kiểm tra môi trường: phải không có lỗi
 ```
+
+Nếu PowerShell báo không cho chạy `activate`, chạy một lần lệnh
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, hoặc dùng trực tiếp
+`.venv\Scripts\python.exe` thay cho `python`.
+
+`requirements.txt` sinh bằng `pip freeze` trong `.venv` nên mọi gói đều ghim đúng phiên bản.
+Ai thêm thư viện mới thì cài vào `.venv`, chạy lại `pip freeze > requirements.txt` và commit
+cùng với mã dùng thư viện đó.
 
 ## Cách chạy
 
