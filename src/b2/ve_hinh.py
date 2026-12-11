@@ -36,14 +36,64 @@ def _duong_ho(ch: dict, df: pd.DataFrame, ten_ho: str) -> pd.DataFrame:
 def hinh_so_vong(ch: dict, df: pd.DataFrame, ra: Path) -> Path:
     """h1_so_vong_theo_dac_tinh.png: so vong (trung vi tren hat giong) theo tung ho dac tinh,
     moi thuat toan mot mau, tho / zscore hai kieu net; danh dau tran vong lap."""
-    # TODO(Thong): cai dat.
-    raise NotImplementedError("TODO(Thong): hinh_so_vong")
+    cac_ho = list(ch["du_lieu"]["ho_du_lieu"])
+    mo_hinh = ch["bai_toan"]["mo_hinh"]
+    tran = ch["thuat_toan"]["dung"]["tran_vong_lap"]
+    fig, ax = plt.subplots(len(mo_hinh), len(cac_ho), squeeze=False, sharey=True,
+                           figsize=(4 * len(cac_ho), 3.4 * len(mo_hinh)))
+    for i, mh in enumerate(mo_hinh):
+        for j, ho in enumerate(cac_ho):
+            a = ax[i, j]
+            con = _duong_ho(ch, df[df.mo_hinh == mh], ho)
+            for (ten, tt), g in con.groupby(["thuat_toan", "trang_thai"]):
+                s = g.groupby("muc").so_vong.median()
+                x = np.arange(len(s))          # cac muc cach deu: muc 0 khong ve duoc tren log
+                a.plot(x, s.values, NET.get(tt, "-"), color=MAU.get(ten), marker="o", ms=3,
+                       label=f"{ten} / {tt}")
+                a.set_xticks(x, [f"{m:g}" for m in s.index])
+            a.axhline(tran, color="grey", lw=0.8, ls=":")
+            a.set_yscale("log")
+            a.set_xlabel(TEN_HO.get(ho, ho))
+            if j == 0:
+                a.set_ylabel(f"{mh}\nSo vong lap (trung vi, truc log)")
+    ax[0, 0].legend(fontsize=6, ncol=2)
+    fig.suptitle("So vong lap toi nguong hut tuong doi; duong cham xam = tran vong lap "
+                 "(diem nam tren duong nay la CHAM TRAN, chua hoi tu)")
+    fig.tight_layout()
+    duong = ra / "h1_so_vong_theo_dac_tinh.png"
+    fig.savefig(duong, dpi=ch["dau_ra"]["dpi"])
+    plt.close(fig)
+    return duong
 
 
 def hinh_so_dieu_kien(ch: dict, df: pd.DataFrame, ra: Path) -> Path:
     """h2_so_dieu_kien.png: kappa Hessian truoc va sau chuan hoa theo tung ho dac tinh (truc log)."""
-    # TODO(Thong): cai dat.
-    raise NotImplementedError("TODO(Thong): hinh_so_dieu_kien")
+    cac_ho = list(ch["du_lieu"]["ho_du_lieu"])
+    mo_hinh = ch["bai_toan"]["mo_hinh"]
+    fig, ax = plt.subplots(len(mo_hinh), len(cac_ho), squeeze=False,
+                           figsize=(4 * len(cac_ho), 3.2 * len(mo_hinh)))
+    mot = df[df.thuat_toan == df.thuat_toan.iloc[0]]    # kappa khong phu thuoc thuat toan
+    for i, mh in enumerate(mo_hinh):
+        for j, ho in enumerate(cac_ho):
+            a = ax[i, j]
+            con = _duong_ho(ch, mot[mot.mo_hinh == mh], ho)
+            for tt, g in con.groupby("trang_thai"):
+                s = g.groupby("muc").kappa.median()
+                x = np.arange(len(s))
+                a.plot(x, s.values, NET.get(tt, "-"), color="k", marker="o", label=tt)
+                a.set_xticks(x, [f"{m:g}" for m in s.index])
+            a.set_yscale("log")
+            a.set_xlabel(TEN_HO.get(ho, ho))
+            if j == 0:
+                a.set_ylabel(f"{mh}\nkappa Hessian (khong don vi, truc log)")
+    ax[0, 0].legend()
+    fig.suptitle("So dieu kien Hessian truoc va sau chuan hoa (trung vi tren hat giong; "
+                 "logistic: tai w*)")
+    fig.tight_layout()
+    duong = ra / "h2_so_dieu_kien.png"
+    fig.savefig(duong, dpi=ch["dau_ra"]["dpi"])
+    plt.close(fig)
+    return duong
 
 
 def hinh_ket_qua_chinh(ch: dict, ktc: pd.DataFrame, ra: Path) -> Path:

@@ -60,8 +60,12 @@ class BoDung:
 
 def gd(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, **_) -> np.ndarray:
     """Ha gradient buoc co dinh 1/L."""
-    # TODO(Thong): cai dat. Dung bt.f_va_grad de lay f (cho bo_dung) va gradient cung luc.
-    raise NotImplementedError("TODO(Thong): gd")
+    theta = theta0.copy()
+    f, g = bt.f_va_grad(theta)     # f va gradient tai cung mot diem: kiem tra dung khong ton them
+    while not bo_dung.ghi(f):
+        theta -= g / L
+        f, g = bt.f_va_grad(theta)
+    return theta
 
 
 def nesterov(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, mu: float,
