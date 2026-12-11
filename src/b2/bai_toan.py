@@ -17,6 +17,8 @@ PHU TRACH:
 from __future__ import annotations
 
 import numpy as np
+import scipy.sparse as sp
+from scipy.special import expit
 
 CAC_TRANG_THAI = ("tho", "zscore", "co_gian")
 
@@ -55,16 +57,42 @@ class BaiToan:
 
         Phai chay duoc khi X la scipy.sparse.
         """
-        # TODO(Thong): cai dat.
-        raise NotImplementedError("TODO(Thong): BaiToan.hessian")
+        if self.mo_hinh == "tuyen_tinh":
+            s = np.ones(self.n)
+        else:
+            # Logistic: d^2 l / dz^2 = p (1 - p), p = sigmoid(z). Tinh z truc tiep, khong goi
+            # self.f de khong lam lech bo dem so lan tinh f.
+            p = expit(self.X @ theta[:-1] + theta[-1])
+            s = p * (1.0 - p)
+        return self._hessian_trong_so(s)
+
+    def _hessian_trong_so(self, s: np.ndarray) -> np.ndarray:
+        """H = (1/n) A^T diag(s) A + lam * diag(pen, 0), voi A = [X, 1].
+
+        Khoi d x d la X^T S X / n + phat; hang/cot cuoi ung voi he so chan (khong phat).
+        """
+        X = self.X
+        if sp.issparse(X):
+            XtSX = (X.T @ X.multiply(s[:, None])).toarray()
+            XtS1 = np.asarray(X.T @ s).ravel()
+        else:
+            XtSX = X.T @ (X * s[:, None])
+            XtS1 = X.T @ s
+        H = np.empty((self.d + 1, self.d + 1))
+        H[:-1, :-1] = XtSX / self.n + self.lam * np.diag(self.pen)
+        H[:-1, -1] = H[-1, :-1] = XtS1 / self.n
+        H[-1, -1] = s.sum() / self.n
+        return H
 
     def hang_so_lipschitz(self) -> float:
         """Hang so Lipschitz L TOAN CUC cua gradient (dung cho buoc 1/L).
 
         Logistic: dung p(1 - p) <= 1/4 de co can tren khong phu thuoc theta.
         """
-        # TODO(Thong): cai dat.
-        raise NotImplementedError("TODO(Thong): BaiToan.hang_so_lipschitz")
+        # Tuyen tinh: L = lambda_max(H) chinh xac. Logistic: H(theta) <= H voi s = 1/4 moi mau
+        # (theo thu tu ma tran duong), nen lambda_max cua ma tran do la can tren toan cuc.
+        s = np.full(self.n, 1.0 if self.mo_hinh == "tuyen_tinh" else 0.25)
+        return float(np.linalg.eigvalsh(self._hessian_trong_so(s))[-1])
 
     @property
     def nnz(self) -> int:
@@ -124,5 +152,5 @@ def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
 
 def so_dieu_kien(bt: BaiToan, theta: np.ndarray) -> float:
     """kappa = tri rieng lon nhat / nho nhat cua Hessian tai theta."""
-    # TODO(Thong): cai dat (Hessian doi xung => np.linalg.eigvalsh).
-    raise NotImplementedError("TODO(Thong): so_dieu_kien")
+    tri_rieng = np.linalg.eigvalsh(bt.hessian(theta))   # tang dan; Hessian doi xung
+    return float(tri_rieng[-1] / tri_rieng[0])
