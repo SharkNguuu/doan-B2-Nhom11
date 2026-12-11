@@ -3,12 +3,11 @@
 PHU TRACH: Dong Thanh Tuan.
 """
 
+import numpy as np
 import pytest
 
-from b2.thuat_toan import BoDung
-
-TODO = "TODO(Tuan): viet kiem thu khi ham tuong ung da cai xong"
-
+from b2 import LoiDoDac
+from b2.thuat_toan import BoDung, nesterov
 
 def test_do_hut_tuong_doi_tinh_tay():
     """Khung chung (da cai): bo dung tinh dung do hut tuong doi."""
@@ -19,21 +18,19 @@ def test_do_hut_tuong_doi_tinh_tay():
     assert bd.so_vong == 1
 
 
-@pytest.mark.skip(reason=TODO)
-def test_so_dieu_kien_tinh_tay():
-    # Chon X nho co Hessian cheo tinh tay duoc (vd. X = [[2,0],[-2,0],[0,1],[0,-1]], lambda = 0)
-    # roi so so_dieu_kien voi dap so tinh tay.
-    pass
+class HamBinhPhuong:
+    """Hàm kiểm thử f(x)=x^T x/2 có nghiệm đúng x*=0."""
+
+    def f(self, x):
+        return 0.5 * float(np.dot(x, x))
+
+    def f_va_grad(self, x):
+        return self.f(x), np.asarray(x, dtype=float)
 
 
-@pytest.mark.skip(reason=TODO)
-def test_khoang_tin_cay_tinh_tay():
-    # khoang_tin_cay_log_ti_so tren 2-3 so lieu, so voi cong thuc t tinh tay (phoi hop Thien).
-    pass
-
-
-@pytest.mark.skip(reason=TODO)
 def test_bo_dung_bat_loi_f_sao_sai():
-    # "Loi do co y" (muc Xuat sac cua T1): dua f* lon hon cuc tieu that vao BoDung,
-    # chay gd => phai phat LoiDoDac (pytest.raises), khong duoc im lang.
-    pass
+    """Cố ý đưa f* cao hơn cực tiểu thật; phép đo phải phát hiện sai đối chứng."""
+    bt = HamBinhPhuong()
+    bd = BoDung(f_sao=0.1, nguong=1e-6, tran=10)
+    with pytest.raises(LoiDoDac, match="nghiem doi chung sai"):
+        nesterov(bt, np.array([2.0]), bd, L=1.0, mu=1.0)
