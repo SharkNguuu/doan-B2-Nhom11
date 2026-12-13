@@ -42,10 +42,16 @@ Biến thể "co_gian" (chỉ chia σ, không trừ tâm) thì không khử đư
 ≥ 100, GD **chạm trần 10 000 vòng** ở mọi hạt giống. Sau z-score, GD cần dưới 100 vòng. Tỉ số
 vòng thô/zscore ≥ 100× (chỉ là cận dưới vì có trần).
 
-**D2.2 — Nesterov (Tuấn).** Số vòng xấp xỉ √κ · ln(1e6).
-- Thang đo 100 ở dữ liệu thô: √κ cỡ 100–300, nên khoảng 1 500–4 000 vòng, hội tụ trước trần.
-- Thang đo 1000: chạm trần.
-- Tỉ số thô/zscore xấp xỉ √(κ_thô/κ_zscore), tức nhỏ hơn GD khoảng căn bậc hai lần.
+**D2.2 — Nesterov (Tuấn).** Trên bài toán bậc hai với μ, L chính xác, đặt κ = L/μ và
+q = 1 − 1/√κ. Sau giai đoạn đầu, dự đoán độ dốc của log độ hụt theo số vòng xấp xỉ ln(q),
+nên số vòng để đạt 1e-6 gần với ln(1e-6)/ln(q), và tăng theo √κ khi κ lớn.
+- Với κ = 100, dự đoán khoảng 131 vòng; với κ = 1000, khoảng 436 vòng. Khi κ = 1, bước
+  gradient đầu tiên tới nghiệm đúng.
+- Thang đo 100 ở dữ liệu thô: κ cỡ 1e4–1e5, nên khoảng 1 400–4 400 vòng, trước trần.
+- Thang đo 1000: κ cỡ 1e6–1e7, nên cần khoảng 13 800–43 700 vòng; các lần chạy sẽ chạm
+  trần 10 000. Số vòng bị chặn trần phải được hiểu là cận dưới, không phải số vòng hội tụ.
+- Trước khi chạm trần, tỉ số vòng thô/z-score xấp xỉ √(κ_thô/κ_zscore), nhỏ hơn GD khoảng
+  căn bậc hai lần.
 
 Nesterov hưởng lợi từ chuẩn hoá ít hơn GD (tính theo tỉ số), nhưng vẫn nhiều.
 
@@ -104,6 +110,15 @@ thí nghiệm chi phí.
 nhỏ hơn tuyến tính một chút, vì κ tại w* bị nhân trọng số p(1 − p) ≤ 1/4, mà trọng số này không
 phụ thuộc thang đo.
 
+**D5.2 — Chọn μ cho Nesterov logistic (Tuấn).** Với khởi tạo gần 0 theo cấu hình (độ lệch
+chuẩn 0,1), xác suất dự đoán ban đầu gần 0,5 nên trọng số Hessian p(1 − p) gần cực đại 0,25.
+Tại nghiệm, các trọng số này thường nhỏ hơn. Dự đoán μ từ Hessian tại khởi tạo lớn hơn μ tại
+nghiệm trong ít nhất 4/5 hạt giống. Vì β = (1 − √(μ/L))/(1 + √(μ/L)), cách chọn μ tại nghiệm
+sẽ cho β lớn hơn và số vòng trung vị không nhiều hơn cách chọn tại khởi tạo; nếu tỉ số hai μ
+trung vị đạt ít nhất 2, dự đoán cách chọn tại nghiệm cần ít hơn ít nhất 20% số vòng. Cả hai
+cách chọn dự kiến đạt ngưỡng 1e-6 trước 10 000 vòng. Đây là giả thuyết thực nghiệm: μ tại
+nghiệm là ước lượng cục bộ, không phải hằng số lồi mạnh toàn cục.
+
 ## 6. Bất định
 
 **D6.1.** Với 5 hạt giống, khoảng tin cậy 95% của log tỉ số vòng có nửa độ rộng dưới 0,2
@@ -112,6 +127,16 @@ chọn rời rạc trên lưới.
 
 **D6.2.** Kiểm tra độ phủ (GD, tuyến tính, thang đo 10): độ phủ thực nghiệm nằm trong
 0,85–1,0, gần mức danh nghĩa 0,95. Nếu log tỉ số có đuôi nặng thì độ phủ sẽ thấp hơn.
+
+**D6.3 — Ba nguồn sai số của Nesterov (Tuấn).** Với mọi lần chạy được ghi nhận là hội tụ,
+độ hụt tại điểm dừng dự kiến không quá 1e-6 lần độ hụt ban đầu; lần chạm trần được báo riêng,
+không tính là đã đạt ngưỡng. Chuẩn gradient của nghiệm logistic đối chứng dự kiến không quá
+1e-10 (gtol cấu hình 1e-12 và kiểm tra hậu nghiệm tối đa 1e-10). Riêng tuyến tính, dự đoán
+chuẩn gradient cũng dưới 1e-10 ở các cấu hình có κ ≤ 1e5; ở κ lớn hơn sai khác do điều kiện
+số có thể tăng. Sàn ước lượng ε_float64·κ nằm khoảng 2,2e-12–2,2e-9 khi κ từ 1e4 đến 1e7;
+ở đầu trên nó cùng cỡ hoặc lớn hơn ngưỡng âm 1e-9 của bộ dừng. Đây là thang tham chiếu
+do làm tròn, không phải sai số thực đo được. Bảng T3 sẽ giữ riêng chuẩn gradient nghiệm đối
+chứng, độ hụt tối ưu tại điểm dừng và sàn máy; không cộng ba đại lượng khác đơn vị thành một.
 
 ## 7. Bảng quyết định dự kiến (sẽ thay bằng số liệu thật)
 
