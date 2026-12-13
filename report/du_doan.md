@@ -1,17 +1,5 @@
 # Dự đoán trước khi chạy — Đề tài B2: Chuẩn hoá đặc trưng đổi điều gì
 
-> **Mẫu để nhóm điền.** Mọi con số và lập luận dưới đây phải do thành viên tự viết, **trước khi
-> chạy lưới số liệu hay mở `results/`**. Phần gợi ý chỉ là công thức lý thuyết, không phải đáp án.
-> Sau khi chốt, tệp này **không được sửa**. Mục 8 của báo cáo sẽ đối chiếu từng dự đoán với số
-> liệu và giải thích dự đoán nào sai, vì sao.
->
-> Cách viết một dự đoán tốt: có **con số hoặc khoảng** (vd. "từ 50 đến 200 vòng"), có **điều kiện**
-> (ở họ dữ liệu nào, mức nào), và có **lý do cơ chế** một câu. Dự đoán không thể sai thì không
-> chấm được.
->
-> Ghi chú minh bạch: mẫu này do Claude soạn theo yêu cầu của nhóm. Bản nháp trước (có con số)
-> đã bị bỏ vì được viết sau một lần chạy thử nhỏ; mẫu này không chứa dự đoán nào của Claude.
->
 > Ngày chốt: ____/12/2026 · Người chốt: ____________
 
 ## 0. Thiết lập (lấy từ `config.yaml`, không phải dự đoán)
@@ -102,38 +90,52 @@ sẽ bằng bao nhiêu, và vì sao có thể lệch? ____________
 
 **D5.4.** Bộ nhớ đỉnh giữa bốn thuật toán chênh nhau bao nhiêu lần? ____________
 
-## 6. Thí nghiệm nghịch: dữ liệu thưa — cả nhóm
+## 6. Thí nghiệm nghịch: dữ liệu thưa — Thắng (D6.1), Thông (D6.2, D6.3)
 
-**D6.1.** Ở độ thưa 0,99, thời gian mỗi vòng ở trạng thái z-score gấp bao nhiêu lần trạng thái thô
+**D6.1 (Thắng — đo thời gian).** Ở độ thưa 0,99, thời gian mỗi vòng ở trạng thái z-score gấp bao nhiêu lần trạng thái thô
 (CSR)? ____________
 
-**D6.2.** Có thuật toán nào mà chuẩn hoá z-score làm **tổng thời gian thực tăng** (tỉ số thời gian
+**D6.2 (Thông — sinh dữ liệu thưa, CSR).** Có thuật toán nào mà chuẩn hoá z-score làm **tổng thời gian thực tăng** (tỉ số thời gian
 thô/zscore < 1) không? Thuật toán nào, và vì sao? ____________
 
-**D6.3.** Rủi ro: ở n = 2000, hiệu ứng này có đủ lớn để thấy không? ____________
+**D6.3 (Thông).** Rủi ro: ở n = 2000, hiệu ứng này có đủ lớn để thấy không? ____________
 
-## 7. So với logistic và bất định — cả nhóm
+## 7. So với logistic và bất định — Tuấn (D7.1), Thiên (D7.2, D7.3)
 
-**D7.1.** Các kết luận ở mục 2–5 có giữ nguyên chiều với logistic không? Tỉ số thô/zscore lớn hơn
+**D7.1 (Tuấn — hàm mục tiêu logistic).** Các kết luận ở mục 2–5 có giữ nguyên chiều với logistic không? Tỉ số thô/zscore lớn hơn
 hay nhỏ hơn tuyến tính? ____________
 
-**D7.2.** Với 5 hạt giống, nửa độ rộng khoảng tin cậy 95% của log tỉ số vòng khoảng bao nhiêu?
-Thuật toán nào có khoảng rộng nhất? (Thiên) ____________
+**D7.2 (Thiên).** Với 5 hạt giống, nửa độ rộng khoảng tin cậy 95% của log tỉ số vòng khoảng bao nhiêu?
+Thuật toán nào có khoảng rộng nhất? ____________
 
-**D7.3.** Kiểm tra độ phủ của khoảng tin cậy (40 lần dựng lại, mức danh nghĩa 0,95): độ phủ thực
-nghiệm khoảng bao nhiêu? (Thiên) ____________
+**D7.3 (Thiên).** Kiểm tra độ phủ của khoảng tin cậy (40 lần dựng lại, mức danh nghĩa 0,95): độ phủ thực
+nghiệm khoảng bao nhiêu? ____________
 
-## 8. Xếp hạng và bảng quyết định dự kiến — cả nhóm
+## 8. Xếp hạng và bảng quyết định dự kiến — Tuấn (D8.1), mỗi người một dòng D8.2
 
-**D8.1.** Xếp hạng độ nhạy với chuẩn hoá (tỉ số vòng thô/zscore, họ thang đo, mức 100), từ nhạy
+**D8.1 (Tuấn — tổng hợp từ mục 2–5 sau khi mọi người điền xong).** Xếp hạng độ nhạy với chuẩn hoá (tỉ số vòng thô/zscore, họ thang đo, mức 100), từ nhạy
 nhất tới ít nhạy nhất: ____ > ____ > ____ > ____
 
 **D8.2.** Bảng quyết định dự kiến (ít nhất 4 dòng; đề yêu cầu có ít nhất một dòng mà "lựa chọn
 mặc định phổ biến" là sai):
 
-| Đặc tính đo được (ngưỡng) | Dự đoán nên chọn | Lý do cơ chế |
-|---|---|---|
-| Tỉ lệ thang đo ≥ ____ | | |
-| Tương quan trung bình ≥ ____ | | |
-| Độ thưa ≥ ____ | | |
-| Lệch tâm \|μ\|/σ ≥ ____ | | |
+| Đặc tính đo được (ngưỡng) | Người điền | Dự đoán nên chọn | Lý do cơ chế |
+|---|---|---|---|
+| Tỉ lệ thang đo ≥ ____ | Thông | | |
+| Tương quan trung bình ≥ ____ | Thiên | | |
+| Độ thưa ≥ ____ | Thắng | | |
+| Lệch tâm \|μ\|/σ ≥ ____ | Tuấn | | |
+
+Ít nhất một dòng phải là trường hợp **"lựa chọn mặc định là sai"** (vd. chuẩn hoá z-score theo
+thói quen nhưng lại thiệt). Cả nhóm chọn dòng đó khi họp chốt.
+
+## Phân công điền (tóm tắt)
+
+| Người | Câu |
+|---|---|
+| Thông | D2.1–D2.4, D6.2, D6.3, dòng "tỉ lệ thang đo" của D8.2 |
+| Tuấn | D3.1–D3.3, D7.1, D8.1, dòng "lệch tâm" của D8.2 |
+| Thiên | D4.1–D4.5, D7.2, D7.3, dòng "tương quan" của D8.2 |
+| Thắng | D5.1–D5.4, D6.1, dòng "độ thưa" của D8.2 |
+
+Họp chốt: cả nhóm đọc chéo toàn bộ, thống nhất D8.1 và chọn dòng "mặc định sai" ở D8.2.
