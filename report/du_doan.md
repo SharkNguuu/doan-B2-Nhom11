@@ -125,18 +125,18 @@ Nesterov: ____________
 
 ## 4. Adam — Thiên
 
-**D4.1.** Họ **thang đo**: tỉ số vòng thô/zscore của Adam nằm trong khoảng nào? Adam nhạy hơn hay
-kém nhạy hơn GD? Vì sao (gợi ý: tiền điều kiện đường chéo)? ____________
+**D4.1.** Họ **thang đo**: tỉ số vòng thô/zscore của Adam cỡ **vài lần đến vài chục lần**, nhỏ hơn GD hàng trăm đến hàng nghìn lần (GD ở thô chạm trần, tỉ số ≥ 10²–10³). Adam **kém nhạy hơn GD**.
+Lý do: Adam chia bước mỗi toạ độ cho √v_j, một tiền điều kiện **đường chéo**, nên tự cân bằng thang đo gradient giữa các cột, gần giống chia mỗi cột cho σ_j. Adam không bất biến hoàn toàn vì độ lớn bước của nó cỡ bước học trong không gian w, trong khi w*_j ∝ 1/σ_j: cột σ lớn có w* rất nhỏ nên dễ vượt nghiệm. Vì vậy ở dữ liệu thô vẫn chậm hơn z-score một chút.
 
-**D4.2.** Họ **tương quan**: số vòng của Adam thay đổi thế nào khi ρ tăng, ở cả hai trạng thái?
-____________
+**D4.2.** Họ **tương quan**: số vòng của Adam **tăng đơn điệu theo ρ ở cả hai trạng thái**, tăng mạnh từ ρ = 0,9, và ở ρ = 0,99 có thể chạm trần. Khoảng cách thô/zscore nhỏ (cỡ 1–vài lần).
+Lý do: tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo, không xử lý được phần ngoài đường chéo. Sau khi chia đường chéo, ma trận còn lại vẫn là ma trận tương quan với κ ≈ (1 + 49ρ)/(1 − ρ): ~1 → ~51 → ~451 → ~4951 (D2.2). Thô và z-score chỉ khác nhau ở thang đo, mà Adam đã tự xử lý, nên hai đường gần nhau.
 
-**D4.3.** Họ **lệch tâm**: Adam ở dữ liệu thô có bị ảnh hưởng không? Vì sao? ____________
+**D4.3.** Họ **lệch tâm**: Adam ở dữ liệu thô **có bị ảnh hưởng**, tăng theo m = |μ|/σ; z-score sửa được.
+Lý do: ở dữ liệu thô E[x_i x_j] = σ_iσ_j m² và E[x_j²] = σ_j²(1 + m²). Sau khi chia đường chéo, tương quan hiệu dụng giữa hai cột là ρ_eff = m²/(1 + m²): m = 1 cho ρ_eff = 0,5 (κ ≈ 51); m = 10 cho ρ_eff ≈ 0,99 (κ ≈ 5·10³). Lệch tâm làm các cột đặc trưng gần cùng hướng với cột hệ số chặn, tức thành tương quan, mà Adam không khử được. Z-score trừ trung bình nên ρ_eff về 0.
 
-**D4.4.** Với bước học cố định, Adam có chạm được độ hụt 1e-6 không? Ở dữ liệu đã chuẩn hoá,
-Adam xếp thứ mấy trong bốn thuật toán về số vòng? ____________
+**D4.4.** Với bước học cố định, Adam **không có đảm bảo** đạt 1e-6. Ở z-score với ρ thấp, Adam đạt trong vài chục đến vài trăm vòng; ở cấu hình khó (ρ = 0,99, thô với r = 1000, lệch tâm m = 10) có thể chạm trần 10 000 mà chưa đạt. Ở dữ liệu đã chuẩn hoá, Adam xếp **thứ 4 (nhiều vòng nhất)** trong bốn thuật toán, vì κ_zscore ≈ 2 thì GD, Nesterov, L-BFGS chỉ cần vài chục vòng, còn Adam với bước cố định co chậm hơn.
 
-**D4.5.** Bước học được chọn trên lưới ở dữ liệu thô và z-score có giống nhau không? ____________
+**D4.5.** **Không giống nhau.** Ở z-score, w* cỡ 1 nên bước lớn được chọn (dự đoán 1e-1, có thể 1e-2 hoặc 1). Ở thô với r ≥ 100, cột σ lớn có w* rất nhỏ nên bước lớn gây dao động, bước chọn nhỏ hơn 1–2 bậc (1e-2 hoặc 1e-3). Ở r = 1000 có thể chạm biên 1e-3, tức lưới có thể chưa đủ nhỏ. Ở r = 1 hai trạng thái gần giống nhau nên bước chọn cũng giống.
 
 ## 5. L-BFGS và chi phí — Thắng
 
@@ -195,11 +195,11 @@ dày, tức tỉ số ~1,3. D6.3 dựa một phần vào phép đo này.
 **D7.1 (Tuấn — hàm mục tiêu logistic).** Các kết luận ở mục 2–5 có giữ nguyên chiều với logistic không? Tỉ số thô/zscore lớn hơn
 hay nhỏ hơn tuyến tính? ____________
 
-**D7.2 (Thiên).** Với 5 hạt giống, nửa độ rộng khoảng tin cậy 95% của log tỉ số vòng khoảng bao nhiêu?
-Thuật toán nào có khoảng rộng nhất? ____________
+**D7.2 (Thiên).** Với 5 hạt giống, nửa độ rộng khoảng tin cậy 95% của log tỉ số vòng khoảng **0,02–0,1** (thường quanh 0,05), tức vài % đến ~10% của tỉ số. Thuật toán có khoảng **rộng nhất: Adam**.
+Lý do: với n = 5, hệ số t là 2,776 (4 bậc tự do) nên nửa độ rộng = 2,776·s/√5 ≈ 1,24·s. GD, Nesterov, L-BFGS gần tất định nên số vòng ít dao động giữa các hạt giống (s nhỏ). Adam có đường hội tụ không đơn điệu và bước học chọn có thể khác giữa các hạt giống nên s lớn hơn. Ứng viên thứ hai là L-BFGS, vì số vòng chỉ cỡ chục nên chênh một vòng đã là ~10% (tính theo nguyên). Nếu cả hai trạng thái cùng chạm trần 10 000 thì tỉ số gần như không đổi và khoảng rất hẹp, nhưng đó là do bị cắt cụt chứ không phản ánh số vòng thật.
 
-**D7.3 (Thiên).** Kiểm tra độ phủ của khoảng tin cậy (40 lần dựng lại, mức danh nghĩa 0,95): độ phủ thực
-nghiệm khoảng bao nhiêu? ____________
+**D7.3 (Thiên).** Độ phủ thực nghiệm khoảng **0,90** (trong khoảng 0,85–0,95), thấp hơn hoặc bằng 0,95 danh nghĩa.
+Lý do: 40 lần dựng lại có sai số lấy mẫu √(0,95·0,05/40) ≈ 0,034, nên ngay cả khi khoảng tin cậy đúng, kết quả thực nghiệm vẫn dao động trong 0,9–1,0. Với n = 5 và số vòng không chuẩn, khoảng tin cậy dạng t thường phủ thiếu một chút; nếu nhóm dùng bootstrap thì độ phủ còn thấp hơn (~0,8–0,88).
 
 ## 8. Xếp hạng và bảng quyết định dự kiến — Tuấn (D8.1), mỗi người một dòng D8.2
 
@@ -212,7 +212,7 @@ mặc định phổ biến" là sai):
 | Đặc tính đo được (ngưỡng) | Người điền | Dự đoán nên chọn | Lý do cơ chế |
 |---|---|---|---|
 | Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: không cần. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
-| Tương quan trung bình ≥ ____ | Thiên | | |
+| Tương quan trung bình ≥ 0,9 | Thiên | Nesterov hoặc L-BFGS. Z-score chỉ dùng để cân thang đo, không dựa vào nó để chữa tương quan; muốn khử thì làm trắng (whitening) hoặc tăng λ. | Z-score giữ nguyên ma trận tương quan R nên κ_zscore ≈ (1 + 49ρ)/(1 − ρ): ~451 ở ρ = 0,9, ~4951 ở ρ = 0,99. GD và Adam (tiền điều kiện đường chéo) không khử được phần ngoài đường chéo, còn GD cần κ·ln(1/ε) vòng, chạm trần 10 000 khi κ ≳ 1550 (ρ ≳ 0,97). Nesterov chỉ cần √κ vòng, L-BFGS dùng thông tin độ cong. |
 | Độ thưa ≥ ____ | Thắng | | |
 | Lệch tâm \|μ\|/σ ≥ ____ | Tuấn | | |
 
