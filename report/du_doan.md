@@ -34,23 +34,83 @@
 
 | Tỉ lệ thang đo | 1 | 10 | 100 | 1000 |
 |---|---|---|---|---|
-| κ_thô | | | | |
-| κ_zscore | | | | |
+| κ_thô | ~10⁰ | ~10² | ~10⁴ | ~10⁶ |
+| κ_zscore | ~10⁰ | ~10⁰ | ~10⁰ | ~10⁰ |
 
-Lý do: ____________________________________________
+Lý do: σ_j trải đều trên thang log từ 1 tới r, nên σ_min = 1 và σ_max = r. Phần tử chéo thứ j
+của AᵀA/n là trung bình mẫu của x_j², tiến về E[x_j²] = σ_j² khi cột có trung bình 0. Các cột
+sinh độc lập (ρ = 0) nên phần ngoài đường chéo xấp xỉ 0, AᵀA/n ≈ diag(σ_1², …, σ_d²), trị
+riêng ≈ σ_j². Do đó κ_thô ≈ σ_max²/σ_min² = r².
+Cột hệ số chặn (toàn số 1) không đổi kết luận: các cột có trung bình 0 nên E[x_j · 1] = 0, cột
+này gần như tách riêng và chỉ thêm một trị riêng ≈ 1, nằm trong [σ_min², σ_max²] = [1, r²].
+Sau z-score mọi σ_j = 1 và các cột vẫn độc lập, nên AᵀA/n ≈ I và κ_zscore ≈ 1, không phụ thuộc r.
 
 **D2.2.** κ_zscore theo tương quan ρ (z-score có khử được tương quan không?):
 
 | ρ | 0 | 0,5 | 0,9 | 0,99 |
 |---|---|---|---|---|
-| κ_zscore | | | | |
+| κ_zscore | ~1 | ~50 | ~450 | ~5·10³ |
 
-Lý do: ____________________________________________
+Lý do: hệ số tương quan ρ = Cov(x_i, x_j)/(σ_i σ_j) không đổi khi trừ một hằng số khỏi cột hay
+nhân cột với một số dương, và z-score chỉ làm đúng hai việc đó. Sau z-score, phần đặc trưng của
+AᵀA/n chính là ma trận tương quan R. Với tương quan đều ρ ≥ 0 và d = 50, R có trị riêng
+1 + 49ρ (một lần) và 1 − ρ (49 lần), nên κ_zscore ≈ (1 + 49ρ)/(1 − ρ): ρ = 0,5 cho 25,5/0,5 ≈ 51;
+ρ = 0,9 cho 45,1/0,1 ≈ 451; ρ = 0,99 cho 49,51/0,01 ≈ 4951. Khi ρ → 1, trị riêng 1 − ρ tiến về
+0 nên κ tăng vọt. Vậy z-score **không** khử được tương quan: nó chỉ đưa đường chéo của ma trận
+hiệp phương sai về 1, còn phần ngoài chéo vẫn là ρ. Nó chữa được chênh lệch thang đo (D2.1)
+nhưng không chữa được các cột gần cùng hướng. Muốn khử tương quan phải làm trắng (whitening),
+z = Σ^(−1/2)(x − μ), dùng toàn bộ ma trận hiệp phương sai.
 
-**D2.3.** Lệch tâm làm κ_thô thay đổi thế nào, và z-score có sửa được không? ____________
+**D2.3.** Lệch tâm làm κ_thô thay đổi thế nào, và z-score có sửa được không?
+
+| m = \|μ\|/σ (r = 100, ρ = 0) | 0 | 1 | 10 |
+|---|---|---|---|
+| λ_min | 1 | ~0,02 | ~2·10⁻⁴ |
+| λ_max | 10⁴ | ~6·10⁴ | ~6·10⁶ |
+| κ_thô | ~10⁴ | ~3·10⁶ | ~3·10¹⁰ |
+| κ_zscore | ~1 | ~1 | ~1 |
+
+Lý do: với x_j = σ_j(g_j + m), các phần tử của AᵀA/n thành E[x_i x_j] = σ_i σ_j m² (i ≠ j),
+E[x_j · 1] = σ_j m và E[x_j²] = σ_j²(1 + m²). Cột hệ số chặn không còn tách riêng được như ở
+D2.1. Viết AᵀA/n ≈ D + uuᵀ với D = diag(σ_1², …, σ_d², 0) và u = (σ_1 m, …, σ_d m, 1). Phần
+hạng 1 uuᵀ gây hai hiệu ứng:
+- **Trị riêng nhỏ xuất hiện** (hiệu ứng chính): khi m lớn, x_j ≈ σ_j m · 1, mỗi cột đặc trưng
+  gần cùng hướng với cột hệ số chặn nên A gần suy biến; λ_min ≈ 1/(1 + d m²), giảm như 1/m².
+- **Trị riêng lớn nhất tăng**: λ_max ≈ r² + m² Σσ_j², tăng như m².
+
+Do đó κ_thô ≈ (1 + d m²)(r² + m² Σσ_j²), tăng theo m⁴ khi m lớn. Các con số trong bảng là trị
+riêng của ma trận lý thuyết D + uuᵀ (r = 100, d = 50), tính tay bằng máy, không phải số liệu
+thí nghiệm. Z-score sửa được hoàn toàn: trừ trung bình làm phần đặc trưng của u bằng 0, nên
+E[x_j · 1] = 0 trở lại. Ta quay về đúng tình huống của D2.1: cột hệ số chặn tách riêng với trị
+riêng 1, các cột đặc trưng có trị riêng ≈ 1 sau khi chia σ, nên κ_zscore ≈ 1 với mọi m.
 
 **D2.4.** Hạ gradient: ở mức thang đo nào thì GD ở dữ liệu thô **chạm trần** 10 000 vòng? Sau
-z-score, GD cần khoảng bao nhiêu vòng? ____________
+z-score, GD cần khoảng bao nhiêu vòng?
+
+| r | 1 | 10 | 100 | 1000 |
+|---|---|---|---|---|
+| κ_thô | ~10⁰ | ~10² | ~10⁴ | ~10⁶ |
+| Cận số vòng κ·ln(1e6) ≈ κ·13,8 | ~14 | ~1,4·10³ | ~1,4·10⁵ | ~1,4·10⁷ |
+| Chạm trần 10 000? | không | không | **có** | **có** |
+
+Sau z-score: khoảng **20–30 vòng**, ở mọi mức r.
+
+Lý do:
+- Sau z-score, κ không đúng bằng 1 vì n hữu hạn. Theo luật Marchenko–Pastur, phổ ma trận tương
+  quan mẫu nằm trong (1 ± √(d/n))²; với d = 50, n = 2000 thì √(d/n) ≈ 0,16, nên λ ∈ [≈0,71;
+  ≈1,34] và κ_zscore ≈ 1,9. Mô phỏng 50 ma trận ngẫu nhiên (n = 2000, d = 50, có cột hệ số
+  chặn; không phải lưới thí nghiệm) cho κ_zscore trong khoảng 1,7–1,9, nên số vòng cỡ 20–30.
+  Con số cụ thể không chính xác, nhưng bậc đáng tin: vài chục vòng, so với hàng trăm nghìn vòng ở
+  dữ liệu thô. Cận κ·ln(1/ε) rất lỏng khi κ nhỏ (κ = 1 đúng thì GD bước 1/L hội tụ sau 1 bước).
+- κ·ln(1/ε) là cận cho trường hợp xấu nhất. Sai số ban đầu phân bố trên mọi hướng riêng; thành
+  phần trên hướng i co theo hệ số (1 − λ_i/L) mỗi vòng, nên hướng có λ lớn hội tụ sau vài vòng,
+  chỉ hướng có λ nhỏ mới cần khoảng L/λ_i vòng.
+- Tiêu chí dừng của nhóm đo theo f (độ hụt tương đối), mà f phạt các hướng nhỏ theo trọng số
+  λ_i, nên số vòng thực tế **ít hơn** cận: với κ = 10⁴ khoảng κ(ln(1/ε) − ln κ) ≈ 4,6·10⁴ vòng
+  (khoảng 1/3 cận); với κ = 10⁶ ít hơn cận vài chục lần. Dù vậy, ở r = 100 và r = 1000 số vòng
+  vẫn vượt xa 10 000, nên GD ở dữ liệu thô chạm trần.
+- Phụ: ở lệch tâm m = 10 (κ_thô ~3·10¹⁰, D2.3), cận là 13,8 × 3·10¹⁰ ≈ 4·10¹¹ vòng; kể cả
+  nhanh hơn cận vài bậc, GD vẫn chạm trần.
 
 ## 3. Nesterov — Tuấn
 
@@ -96,9 +156,39 @@ sẽ bằng bao nhiêu, và vì sao có thể lệch? ____________
 (CSR)? ____________
 
 **D6.2 (Thông — sinh dữ liệu thưa, CSR).** Có thuật toán nào mà chuẩn hoá z-score làm **tổng thời gian thực tăng** (tỉ số thời gian
-thô/zscore < 1) không? Thuật toán nào, và vì sao? ____________
+thô/zscore < 1) không? Thuật toán nào, và vì sao?
 
-**D6.3 (Thông).** Rủi ro: ở n = 2000, hiệu ứng này có đủ lớn để thấy không? ____________
+**Có: Adam** (r = 100, ρ = 0, độ thưa 0,99). Ứng viên thứ hai là L-BFGS.
+
+Lý do:
+- Ở độ thưa 0,99, nnz ≈ 0,01·nd. Một vòng tốn O(nnz) với CSR và O(nd) với ma trận dày, nên mỗi
+  vòng ở trạng thái z-score đắt gấp khoảng nd/(0,01·nd) ≈ **100 lần** trạng thái thô.
+- T_zscore / T_thô = 100 · vòng_zscore / vòng_thô. Z-score chỉ có lợi khi vòng_thô/vòng_zscore
+  vượt ngưỡng hoà **~100**. Với GD, tỉ số này cỡ 10³–10⁴ (κ_thô ~10⁴ so với κ_zscore ~2), vượt
+  ngưỡng, nên z-score vẫn có lợi.
+- Adam chia mỗi toạ độ cho căn của trung bình động bình phương gradient toạ độ đó, tức là một
+  tiền điều kiện đường chéo, có tác dụng gần giống chia mỗi cột cho thang đo của nó. Với ρ = 0,
+  vấn đề duy nhất của dữ liệu thô là chênh lệch thang đo, mà Adam đã tự xử lý gần hết. Vì vậy
+  z-score gần như không giảm được số vòng của Adam (tỉ số vài lần) nhưng vẫn chịu giá ~100 lần mỗi
+  vòng, nên tổng thời gian tăng, có thể tới gần 100 lần.
+- L-BFGS xấp xỉ độ cong từ các cặp (s, y) nên cũng ít nhạy với thang đo; nếu tỉ số số vòng của nó
+  dưới 100 thì nó cũng thuộc trường hợp này. (Newton bất biến hoàn toàn với phép biến đổi affine.)
+- Có cách chuẩn hoá giữ độ thưa: trạng thái `co_gian` chỉ chia cho σ_j mà không trừ trung bình;
+  vì 0/σ_j = 0 nên CSR vẫn thưa (như `StandardScaler(with_mean=False)` hay `MaxAbsScaler`).
+
+**D6.3 (Thông).** Rủi ro: ở n = 2000, hiệu ứng này có đủ lớn để thấy không?
+
+**Không đủ lớn: kết luận của D6.2 yếu đi ở kích thước này.** Ở n = 2000, d = 50, chi phí cố
+định của Python/SciPy (gọi hàm, kiểm tra, cấp phát mảng kết quả, tạo đối tượng cho Xᵀ) lớn ngang
+hoặc hơn phần tính toán: phía CSR chỉ có nnz ≈ 1000 (tính toán ~1 µs), phía ma trận dày 10⁵ phép
+nhân với BLAS cũng chỉ mất vài chục µs. Vì vậy tỉ số thời gian mỗi vòng sẽ gần 1–2 lần chứ không
+phải ~100, ngưỡng hoà ở D6.2 tụt về ~1–2, và z-score gần như luôn có lợi, kể cả với Adam. Kết luận
+"z-score làm chậm vì phá độ thưa" chỉ đúng khi n·d đủ lớn (≳ 10⁶–10⁷) để phần tính toán lấn át chi
+phí cố định; khi báo cáo phải ghi rõ đó là kết luận theo tiệm cận.
+
+Ghi chú minh bạch: trước khi chốt, một phép đo vi mô riêng lẻ (một lần tính gradient Xᵀ(Xw − y)/n,
+n = 2000, d = 50, không phải lưới thí nghiệm) cho ~18 µs với CSR thưa 99% và ~24 µs với ma trận
+dày, tức tỉ số ~1,3. D6.3 dựa một phần vào phép đo này.
 
 ## 7. So với logistic và bất định — Tuấn (D7.1), Thiên (D7.2, D7.3)
 
@@ -121,7 +211,7 @@ mặc định phổ biến" là sai):
 
 | Đặc tính đo được (ngưỡng) | Người điền | Dự đoán nên chọn | Lý do cơ chế |
 |---|---|---|---|
-| Tỉ lệ thang đo ≥ ____ | Thông | | |
+| Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: không cần. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
 | Tương quan trung bình ≥ ____ | Thiên | | |
 | Độ thưa ≥ ____ | Thắng | | |
 | Lệch tâm \|μ\|/σ ≥ ____ | Tuấn | | |
