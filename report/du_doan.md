@@ -60,29 +60,103 @@ Nesterov hưởng lợi từ chuẩn hoá ít hơn GD (tính theo tỉ số), nh
 - Với bước học cố định, Adam dao động quanh nghiệm. Dự đoán Adam cần ≥ 100 vòng ngay cả khi
   κ nhỏ, nên ở dữ liệu đã chuẩn hoá tốt Adam **chậm nhất** trong bốn thuật toán.
 
-**D2.4 — L-BFGS (Thắng).** Ma trận khởi tạo là γI vô hướng, và chỉ nhớ m = 10 cặp (s, y) trong
-khi chiều là 51. Vì vậy L-BFGS không tự tiền điều kiện hết 50 thang đo khác nhau. Dự đoán:
-- L-BFGS nhạy với thang đo, nhưng ít hơn GD và Nesterov.
-- Tỉ số vòng thô/zscore cỡ 10–100× ở thang đo 100–1000.
-- Ở dữ liệu đã chuẩn hoá, L-BFGS cần ít vòng nhất (< 20).
+**D2.4 — L-BFGS.** L-BFGS khởi tạo xấp xỉ Hessian ngược bằng ma trận vô hướng γI và chỉ
+lưu m = 10 cặp lịch sử (s, y) trong không gian d + 1 = 51 chiều, nên mỗi bước chỉ hiệu chỉnh γI
+bằng một ma trận hạng thấp (hạng tối đa 2m = 20 < 51), hạn chế khả năng điều chỉnh đồng thời
+toàn bộ phổ độ cong.
+- **Họ thang đo:** 50 độ lệch chuẩn trải liên tục theo thang log từ 1 tới S tạo phổ trị riêng rộng
+  mà hiệu chỉnh hạng thấp với m = 10 không bao phủ hết. Dự đoán L-BFGS nhạy với thang đo nhưng ít
+  hơn GD và Nesterov:
+  - Trạng thái `zscore` (κ cỡ 1–3): L-BFGS cần ít vòng nhất trong bốn thuật toán, **< 20 vòng**
+    cho hồi quy tuyến tính và **< 30 vòng** cho hồi quy logistic (do Hessian logistic đổi theo
+    điểm lặp).
+  - Trạng thái `tho`: tỉ số vòng thô/zscore dự đoán cỡ **5–30×** ở thang đo 100 và **20–150×**
+    ở thang đo 1 000 (hội tụ trước trần 10 000 vòng ở mức 100).
+- **Họ tương quan:** Ở trạng thái `zscore`, ma trận tương quan đều lý tưởng có 1 trị riêng trội cỡ
+  1 + (d − 1)ρ và 49 trị riêng gom cụm quanh 1 − ρ (cộng cột hệ số chặn), nên hiệu chỉnh hạng thấp
+  với m = 10 đủ nén phần lớn phổ. Dự đoán ở `zscore` với ρ = 0,99 (dù κ ≈ 5 000), L-BFGS trên
+  **hồi quy tuyến tính** vẫn hội tụ **< 30 vòng**; trên **hồi quy logistic**, trọng số p_i(1 − p_i)
+  khác nhau theo mẫu và đổi dọc đường đi làm cụm trị riêng giãn rộng hơn nên số vòng có thể cao
+  hơn tuyến tính (dự đoán vẫn **< 60 vòng**), nhưng cả hai đều nhanh hơn hẳn GD, Nesterov và Adam.
+  Ở trạng thái `tho` (cấu hình gốc vẫn có thang đo 100), cụm trị riêng bị phá vỡ nên số vòng L-BFGS
+  vẫn tăng mạnh so với `zscore`.
+- **Họ lệch tâm:** Ở trạng thái `tho` với lệch tâm = 10, ghép cặp với cột hệ số chặn vừa làm
+  λ_max tăng mạnh vừa đẩy λ_min giảm sâu (với d = 50 và thang đo 100, κ_thô tăng **hơn 10⁴ lần**
+  so với lệch tâm = 0, lên cỡ 10⁸–10¹⁰), khiến số vòng L-BFGS ở `tho` tăng mạnh (hoặc gặp khó
+  khăn số học), trong khi `zscore` khử hoàn toàn độ lệch và giữ nguyên **< 20 vòng** (tuyến tính).
+- **Rủi ro thực thi:** Với SciPy `L-BFGS-B` khi κ rất lớn (`tho`, thang đo 1 000 hoặc lệch tâm 10),
+  tìm theo đường cần nhiều lần tính `f_va_grad` mỗi vòng hơn (**1,2–2,5 lần/vòng** so với
+  **~1,0–1,2 lần/vòng** ở `zscore`), và tìm theo đường nội bộ vẫn có nguy cơ dừng sớm do giới hạn
+  `maxls` hoặc độ chính xác `float64` ngay cả khi đã đặt `ftol = 0`, `gtol = 0` và nâng trần
+  `maxiter`, `maxfun`.
 
-**D2.5 — Xếp hạng độ nhạy với chuẩn hoá** (tỉ số vòng thô/zscore, họ thang đo, mức 100):
+**D2.5 — Xếp hạng độ nhạy với chuẩn hoá** (tỉ số vòng thô/zscore, họ thang đo):
 GD > Nesterov > L-BFGS > Adam.
+- Tại mức thang đo 100, nếu GD chạm trần 10 000 vòng ở cả 5 hạt giống (D2.1) thì các cặp chạm trần
+  bị loại khỏi khoảng tin cậy 95%; khi đó thứ hạng của GD tại mức 100 chỉ được xác nhận bằng **cận
+  dưới bị kiểm duyệt** (trần / số vòng zscore), còn thứ hạng đầy đủ kèm khoảng tin cậy của cả bốn
+  thuật toán được kiểm chứng tại **mức thang đo 10** (nơi cả bốn đều hội tụ trước trần).
+- Ghi chú: ở họ tương quan trạng thái `zscore` (ρ = 0,99), thứ tự số vòng đảo về lợi thế rõ rệt
+  của L-BFGS: L-BFGS < Nesterov < GD và Adam.
 
 ## 3. Thời gian chạy và chi phí
 
-**D3.1 — Chi phí mỗi vòng.** Mỗi vòng của GD và Adam tốn 1 lần gradient, Nesterov tốn 1
-gradient và 1 lần tính f. L-BFGS tốn khoảng 1–2 lần tính f và gradient do tìm theo đường, cộng
-O(md) cho vòng lặp hai lượt. Dự đoán thời gian mỗi vòng của L-BFGS gấp 2–5 lần GD ở n = 2000,
-vì lớp gọi SciPy cũng tốn thời gian. Kết luận từ số vòng và kết luận từ thời gian thực trùng
-nhau về thứ tự, trừ hai cặp: L-BFGS so với Nesterov ở dữ liệu chuẩn hoá, và dữ liệu thưa (D4).
+**D3.1 — Chi phí mỗi vòng và đối chiếu hai thước (số vòng vs thời gian thực).**
+Tính theo số phép nhân ma trận–vector trong `BaiToan`: `f_va_grad` tốn 2 phép nhân (`X w` và
+`Xᵀ r`), còn `f` tốn 1 phép nhân (`X w`).
+- GD và Adam: 1 lần `f_va_grad` (2 phép nhân); Adam thêm cập nhật vector m_t, v_t cỡ d nên giả
+  thuyết thực nghiệm thời gian mỗi vòng gấp **1,05–1,5×** GD ở n = 2 000, d = 50.
+- Nesterov: 1 lần `f_va_grad` tại điểm ngoại suy y_k cộng 1 lần `f` tại θ_{k+1} cho bộ dừng chung
+  (3 phép nhân), giả thuyết thời gian mỗi vòng gấp **1,2–1,8×** GD.
+- L-BFGS: trung bình 1–2 lần `f_va_grad` do tìm theo đường, cộng O(md) cho vòng lặp hai lượt và
+  chi phí lớp bao SciPy + `callback`. Giả thuyết ở n = 2 000, d = 50 (tuyến tính, dữ liệu dày),
+  thời gian mỗi vòng của L-BFGS gấp **2–5×** GD.
+- Logistic tốn thêm `expit` và `logaddexp` trên vector dài n, nên mỗi vòng chậm hơn tuyến tính
+  khoảng **1,3–2,5×**, làm tỉ số thời gian/vòng của L-BFGS so với GD ở logistic nhỏ hơn tuyến tính
+  một chút.
+- Thứ tự xếp hạng theo số vòng và theo thời gian thực trùng nhau ở đa số cấu hình, trừ hai vùng:
+  (1) dữ liệu `zscore` có κ nhỏ — L-BFGS ít vòng nhất nhưng tổng thời gian thực có thể chậm hơn GD
+  hoặc Nesterov do chi phí mỗi vòng và khởi tạo SciPy lớn hơn; và (2) dữ liệu thưa (D4).
+- **Rủi ro đo lường:** Ở `chay_chi_phi` (200 vòng cố định, `f_sao = None`), trên dữ liệu `zscore`
+  L-BFGS có thể chạm sàn gradient `float64` và dừng sớm trước 200 vòng dù đã đặt `ftol = gtol = 0`
+  và nâng `maxiter`, `maxfun`; khi đó chi phí khởi tạo `scipy.optimize.minimize` phân bổ lên ít
+  vòng hơn, làm thời gian/vòng đo được cao hơn mức tiệm cận.
 
-**D3.2 — Độ dốc log–log theo n.** Lý thuyết là O(nd) mỗi vòng, tức độ dốc 1. Ở n = 1 000–8 000,
-chi phí cố định của Python và của mỗi lần gọi hàm vẫn đáng kể. Dự đoán độ dốc đo được
-**0,6–0,9**, và tăng dần về 1 khi n lớn.
+**D3.2 — Độ dốc log–log thời gian mỗi vòng theo n.**
+Lý thuyết chi phí mỗi vòng là O(nd) cho ma trận dày và **O(nnz + n + d)** cho ma trận thưa CSR
+(vì vẫn phải xử lý các vector dài n như `z = X w + b`, phần dư, mảng chỉ số hàng CSR và đặc biệt
+`expit`/`logaddexp` ở logistic). Với d cố định và mật độ thưa cố định 1%, cả nd và nnz + n đều tỉ
+lệ tuyến tính với n nên độ dốc lý thuyết đều bằng 1. Do thời gian thực mỗi vòng có dạng
+t(n) = c₀ + c₁n (c₀ là chi phí cố định của Python, SciPy và O(md)), độ dốc cục bộ là
+c₁n / (c₀ + c₁n) < 1; độ dốc hồi quy log–log đo trên 4 kích cỡ n ∈ {1 000, 2 000, 4 000, 8 000}
+(xấp xỉ trung bình của độ dốc cục bộ trên đoạn này) dự đoán như sau:
+- Dữ liệu dày đặc — GD, Nesterov, Adam: độ dốc hồi quy **0,6–0,95** (logistic cao hơn tuyến tính
+  vì c₁ lớn hơn).
+- Dữ liệu dày đặc — L-BFGS: độ dốc hồi quy thấp hơn GD, dự đoán **0,3–0,8** (tuyến tính) do c₀
+  của lớp gọi SciPy và O(md) chiếm tỉ trọng lớn ở cỡ n này.
+- Dữ liệu thưa 0,99, trạng thái `tho` (CSR): tại n = 1 000–8 000, nnz ≈ 0,5n chỉ cỡ 500–4 000 nên
+  chi phí gọi `scipy.sparse` (c₀) chiếm tỉ trọng lớn; dự đoán độ dốc hồi quy thấp hơn rõ rệt so
+  với `zscore` (dày đặc) — khoảng **0,1–0,5** cho tuyến tính và **0,3–0,8** cho logistic (vì
+  `expit`/`logaddexp` vẫn chạy trên toàn bộ n phần tử).
 
-**D3.3 — Bộ nhớ đỉnh.** GD, Nesterov và Adam là O(n + d). L-BFGS là O(n + md). Ở d = 50 và
-m = 10, phần lịch sử chỉ cỡ vài KB, nên chênh lệch bộ nhớ giữa bốn thuật toán dưới 2×.
+**D3.3 — Bộ nhớ và độ dốc log–log bộ nhớ theo n.**
+- **Lưu trữ dữ liệu X:** Ma trận dày tốn O(nd) (~800 KB ở n = 2 000, d = 50, `float64`); ma trận
+  thưa CSR ở độ thưa 0,99 tốn O(nnz + n) (~20 KB với chỉ số `int32`, nhỏ hơn khoảng **25–50×**).
+  Chuẩn hoá z-score làm dày ma trận nên mất toàn bộ lợi thế lưu trữ này. Độ dốc log–log của dung
+  lượng lưu trữ X theo n xấp xỉ **1,0** ở cả hai dạng (dày và CSR với mật độ cố định).
+- **Bộ nhớ làm việc cấp phát thêm (`do_bo_nho_dinh`, đo bằng `tracemalloc` trong 50 vòng đầu,
+  không tính X và y đã tạo sẵn):**
+  - Bậc lý thuyết: GD, Nesterov, Adam là O(n + d); L-BFGS là O(n + md). Ở d = 50, m = 10, 10 cặp
+    lịch sử tốn ~8,2 KB và toàn bộ mảng làm việc `wa` của SciPy `L-BFGS-B` tốn ~19,6 KB.
+  - Tại n = 2 000: tổng bộ nhớ cấp phát thêm của cả bốn thuật toán cỡ **vài chục đến ~200 KB**,
+    và chênh lệch đỉnh giữa thuật toán cao nhất (L-BFGS) với thấp nhất (GD) dự đoán **dưới 2–3×**.
+  - Độ dốc hồi quy log–log theo n ∈ {1 000, 2 000, 4 000, 8 000}: lý thuyết tiệm cận là 1 (do các
+    vector tạm cỡ n), nhưng vì thành phần cố định (đối tượng Python, vector cỡ d và mảng `wa` ~20 KB
+    của SciPy) đáng kể ở cỡ nhỏ, dự đoán độ dốc đo bằng `tracemalloc` nhỏ hơn 1 — khoảng **0,4–0,9**
+    với GD, Nesterov, Adam và thấp hơn (**0,2–0,7**) với L-BFGS.
+- **Rủi ro đo lường:** `tracemalloc` chỉ ghi nhận cấp phát qua bộ cấp phát Python (không bắt được
+  mọi `malloc` nội bộ tầng C/Fortran của SciPy), nên số liệu đo phản ánh chủ yếu các mảng tạm
+  NumPy và lớp bao SciPy.
 
 ## 4. Thí nghiệm nghịch: dữ liệu thưa
 
