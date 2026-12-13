@@ -116,14 +116,31 @@ Lý do:
 
 ## 3. Nesterov — Tuấn
 
-**D3.1.** Số vòng của Nesterov ở dữ liệu thô, thang đo 100 và 1000: khoảng bao nhiêu? Có chạm
-trần không? ____________
+**D3.1.** Ở dữ liệu thô, thang đo 100 có κ cỡ 1e4 nên Nesterov cần khoảng
+ln(1e-6)/ln(1 − 1/√κ) ≈ **1 400 vòng**, dưới trần. Ở thang đo 1000, κ cỡ 1e6 nên cần
+khoảng **13 800 vòng**; lần chạy dự kiến chạm trần 10 000 và phải được ghi là chưa hội tụ,
+không coi 10 000 là số vòng thật để đạt ngưỡng.
 
-**D3.2.** Tỉ số vòng thô/zscore của Nesterov so với của GD: lớn hơn, nhỏ hơn, hay xấp xỉ? Theo
-quan hệ nào (vd. căn bậc hai)? ____________
+**D3.2.** Trước khi chạm trần, dự đoán tỉ số vòng thô/z-score của Nesterov tăng xấp xỉ theo
+√(κ_thô/κ_zscore), trong khi GD tăng gần theo κ_thô/κ_zscore. Vì vậy tỉ số của Nesterov nhỏ
+hơn GD khoảng một căn bậc hai. Với κ_zscore nhỏ và số vòng nguyên, các tỉ số đo được có thể
+lệch khỏi căn bậc hai; mọi trường hợp bị trần được so sánh như cận dưới.
 
-**D3.3.** Ở logistic, μ lấy từ Hessian tại w* chỉ là ước lượng cục bộ. Dự đoán ảnh hưởng tới
-Nesterov: ____________
+**D3.3.** Với khởi tạo gần 0 (độ lệch chuẩn 0,1), p(1 − p) ban đầu gần 0,25; tại nghiệm các
+trọng số thường nhỏ hơn. Dự đoán μ từ Hessian tại khởi tạo lớn hơn μ tại nghiệm trong ít nhất
+4/5 hạt giống. Khi đó β tại nghiệm lớn hơn; dự đoán cách chọn tại nghiệm cần ít vòng hơn, và
+nếu tỉ số trung vị μ_khởi_tạo/μ_nghiệm ≥ 2 thì giảm ít nhất 20% số vòng trung vị. Trên cấu hình
+gốc, dự đoán cả hai cách đạt 1e-6 trước trần. μ tại nghiệm chỉ là ước lượng cục bộ, không phải
+cận lồi mạnh toàn cục; nếu số vòng không giảm hoặc có lần chạm trần, giả thuyết này bị bác bỏ.
+
+**D3.4.** Ba nguồn sai số được ghi tách riêng. Với lần chạy hội tụ, độ hụt tối ưu tương đối
+dự kiến ≤ 1e-6; lần chạm trần không được tính là đạt ngưỡng. Với logistic, dự đoán
+‖∇f(θ*)‖∞ ≤ 1e-10 (gtol = 1e-12, có kiểm tra hậu nghiệm); với tuyến tính, ở κ ≤ 1e5 dự đoán
+sai khác tương đối giữa nghiệm `lstsq` và nghiệm đối chiếu độc lập ≤ 1e-8. Sàn tham chiếu
+ε_float64·κ khoảng 2,2e-12–2,2e-10 khi κ từ 1e4 đến 1e6; ở lệch tâm 10, nếu κ cỡ 3e10,
+giá trị tham chiếu lên tới khoảng 6,7e-6. Đây là ước lượng ảnh hưởng làm tròn, không phải sai
+số quan sát. Nếu chuẩn gradient hoặc sai khác nghiệm đối chiếu vượt ngưỡng trên, phải xem lại
+nghiệm tham chiếu trước khi diễn giải độ hụt tối ưu.
 
 ## 4. Adam — Thiên
 
@@ -325,8 +342,12 @@ dày, tức tỉ số ~1,3. D6.3 dựa một phần vào phép đo này.
 
 ## 7. So với logistic và bất định — Tuấn (D7.1), Thiên (D7.2, D7.3)
 
-**D7.1 (Tuấn — hàm mục tiêu logistic).** Các kết luận ở mục 2–5 có giữ nguyên chiều với logistic không? Tỉ số thô/zscore lớn hơn
-hay nhỏ hơn tuyến tính? ____________
+**D7.1 (Tuấn — hàm mục tiêu logistic).** Dự đoán các kết luận giữ nguyên chiều: ở thang đo
+≥ 100, Nesterov trên dữ liệu thô cần nhiều vòng hơn z-score. Tỉ số vòng thô/z-score của
+logistic dự kiến nhỏ hơn tuyến tính một chút, nhưng cùng bậc và lệch không quá 2 lần ở trung vị
+5 hạt giống. Hessian logistic là Aᵀdiag(p(1 − p))A/n; các trọng số không vượt 1/4 nhưng thay
+đổi theo mẫu, nên không thể suy ra κ logistic chỉ bằng cách nhân Hessian tuyến tính với 1/4.
+Nếu chiều tỉ số đảo ở đa số hạt giống hoặc trung vị lệch hơn 2 lần, dự đoán này bị bác bỏ.
 
 **D7.2 (Thiên).** Với 5 hạt giống, nửa độ rộng khoảng tin cậy 95% của log tỉ số vòng khoảng **0,02–0,1** (thường quanh 0,05), tức vài % đến ~10% của tỉ số. Thuật toán có khoảng **rộng nhất: Adam**.
 Lý do: với n = 5, hệ số t là 2,776 (4 bậc tự do) nên nửa độ rộng = 2,776·s/√5 ≈ 1,24·s. GD, Nesterov, L-BFGS gần tất định nên số vòng ít dao động giữa các hạt giống (s nhỏ). Adam có đường hội tụ không đơn điệu và bước học chọn có thể khác giữa các hạt giống nên s lớn hơn. Ứng viên thứ hai là L-BFGS, vì số vòng chỉ cỡ chục nên chênh một vòng đã là ~10% (tính theo nguyên). Nếu cả hai trạng thái cùng chạm trần 10 000 thì tỉ số gần như không đổi và khoảng rất hẹp, nhưng đó là do bị cắt cụt chứ không phản ánh số vòng thật.
@@ -336,8 +357,10 @@ Lý do: 40 lần dựng lại có sai số lấy mẫu √(0,95·0,05/40) ≈ 0,
 
 ## 8. Xếp hạng và bảng quyết định dự kiến — Tuấn (D8.1), mỗi người một dòng D8.2
 
-**D8.1 (Tuấn — tổng hợp từ mục 2–5 sau khi mọi người điền xong).** Xếp hạng độ nhạy với chuẩn hoá (tỉ số vòng thô/zscore, họ thang đo, mức 100), từ nhạy
-nhất tới ít nhạy nhất: ____ > ____ > ____ > ____
+**D8.1 (Tuấn — dự đoán ban đầu, chờ nhóm chốt).** Xếp hạng độ nhạy với chuẩn hoá (tỉ số vòng
+thô/z-score, họ thang đo, mức 100), từ nhạy nhất tới ít nhạy nhất:
+**GD > Nesterov > L-BFGS > Adam**. Dự đoán này dựa trên các tỉ số vòng ở D2–D5; nếu trung vị
+đo được đổi thứ tự, cả nhóm dùng thứ tự thực nghiệm khi chốt báo cáo.
 
 **D8.2.** Bảng quyết định dự kiến (ít nhất 4 dòng; đề yêu cầu có ít nhất một dòng mà "lựa chọn
 mặc định phổ biến" là sai):
@@ -347,7 +370,7 @@ mặc định phổ biến" là sai):
 | Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: không cần. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
 | Tương quan trung bình ≥ 0,9 | Thiên | Nesterov hoặc L-BFGS. Z-score chỉ dùng để cân thang đo, không dựa vào nó để chữa tương quan; muốn khử thì làm trắng (whitening) hoặc tăng λ. | Z-score giữ nguyên ma trận tương quan R nên κ_zscore ≈ (1 + 49ρ)/(1 − ρ): ~451 ở ρ = 0,9, ~4951 ở ρ = 0,99. GD và Adam (tiền điều kiện đường chéo) không khử được phần ngoài đường chéo, còn GD cần κ·ln(1/ε) vòng, chạm trần 10 000 khi κ ≳ 1550 (ρ ≳ 0,97). Nesterov chỉ cần √κ vòng, L-BFGS dùng thông tin độ cong. |
 | Độ thưa ≥ 0,99 | Thắng | **Không trừ trung bình** (tránh z-score mặc định): giữ CSR và dùng `co_gian` (chỉ chia σ_j) khi thang đo lệch, hoặc chạy **Adam trên dữ liệu thô** (nếu không lệch tâm, tương quan thấp). | Z-score trừ trung bình biến toàn bộ số 0 thành khác 0 (mật độ tăng ~100×), phá cấu trúc CSR: bộ nhớ lưu `X` phình ngay **25–50×** (D5.4), còn chi phí mỗi vòng tăng từ O(nnz + n) lên O(nd). Ở cỡ bài toán đủ lớn (nd lớn, d lớn), mức tăng thời gian mỗi vòng vượt mức giảm số vòng của Adam (vốn tự tiền điều kiện đường chéo) và có thể cả L-BFGS, làm **tổng thời gian thực tăng** (ứng viên "lựa chọn mặc định sai", D6.1–D6.3). Trạng thái `co_gian` (`x/σ_j`) cân lại thang đo mà vẫn giữ nguyên `0/σ_j = 0`. |
-| Lệch tâm \|μ\|/σ ≥ ____ | Tuấn | | |
+| Lệch tâm \|μ\|/σ ≥ 3 | Tuấn | Với dữ liệu dày, dùng z-score để trừ tâm; `co_gian` không đủ. Nếu dữ liệu rất thưa, phải cân nhắc chi phí làm dày thay vì mặc định co giãn là đã xử lý lệch tâm. | Lệch tâm tạo tương quan giữa các đặc trưng và cột hệ số chặn; κ_thô tăng mạnh (D2.3), trong khi trừ trung bình đưa các đặc trưng về tâm. Ở m = 10, dự đoán κ_thô cỡ 3·10¹⁰. |
 
 Ít nhất một dòng phải là trường hợp **"lựa chọn mặc định là sai"** (vd. chuẩn hoá z-score theo
 thói quen nhưng lại thiệt). Cả nhóm chọn dòng đó khi họp chốt.
