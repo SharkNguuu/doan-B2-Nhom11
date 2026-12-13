@@ -33,7 +33,7 @@
 **D2.1.** κ ở dữ liệu thô theo tỉ lệ thang đo (tuyến tính). Điền cỡ (lũy thừa của 10):
 
 | Tỉ lệ thang đo | 1 | 10 | 100 | 1000 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | κ_thô | ~10⁰ | ~10² | ~10⁴ | ~10⁶ |
 | κ_zscore | ~10⁰ | ~10⁰ | ~10⁰ | ~10⁰ |
 
@@ -64,7 +64,7 @@ z = Σ^(−1/2)(x − μ), dùng toàn bộ ma trận hiệp phương sai.
 **D2.3.** Lệch tâm làm κ_thô thay đổi thế nào, và z-score có sửa được không?
 
 | m = \|μ\|/σ (r = 100, ρ = 0) | 0 | 1 | 10 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | λ_min | 1 | ~0,02 | ~2·10⁻⁴ |
 | λ_max | 10⁴ | ~6·10⁴ | ~6·10⁶ |
 | κ_thô | ~10⁴ | ~3·10⁶ | ~3·10¹⁰ |
@@ -74,6 +74,7 @@ Lý do: với x_j = σ_j(g_j + m), các phần tử của AᵀA/n thành E[x_i x
 E[x_j · 1] = σ_j m và E[x_j²] = σ_j²(1 + m²). Cột hệ số chặn không còn tách riêng được như ở
 D2.1. Viết AᵀA/n ≈ D + uuᵀ với D = diag(σ_1², …, σ_d², 0) và u = (σ_1 m, …, σ_d m, 1). Phần
 hạng 1 uuᵀ gây hai hiệu ứng:
+
 - **Trị riêng nhỏ xuất hiện** (hiệu ứng chính): khi m lớn, x_j ≈ σ_j m · 1, mỗi cột đặc trưng
   gần cùng hướng với cột hệ số chặn nên A gần suy biến; λ_min ≈ 1/(1 + d m²), giảm như 1/m².
 - **Trị riêng lớn nhất tăng**: λ_max ≈ r² + m² Σσ_j², tăng như m².
@@ -88,7 +89,7 @@ riêng 1, các cột đặc trưng có trị riêng ≈ 1 sau khi chia σ, nên 
 z-score, GD cần khoảng bao nhiêu vòng?
 
 | r | 1 | 10 | 100 | 1000 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | κ_thô | ~10⁰ | ~10² | ~10⁴ | ~10⁶ |
 | Cận số vòng κ·ln(1e6) ≈ κ·13,8 | ~14 | ~1,4·10³ | ~1,4·10⁵ | ~1,4·10⁷ |
 | Chạm trần 10 000? | không | không | **có** | **có** |
@@ -96,6 +97,7 @@ z-score, GD cần khoảng bao nhiêu vòng?
 Sau z-score: khoảng **20–30 vòng**, ở mọi mức r.
 
 Lý do:
+
 - Sau z-score, κ không đúng bằng 1 vì n hữu hạn. Theo luật Marchenko–Pastur, phổ ma trận tương
   quan mẫu nằm trong (1 ± √(d/n))²; với d = 50, n = 2000 thì √(d/n) ≈ 0,16, nên λ ∈ [≈0,71;
   ≈1,34] và κ_zscore ≈ 1,9. Mô phỏng 50 ma trận ngẫu nhiên (n = 2000, d = 50, có cột hệ số
@@ -161,6 +163,7 @@ thô/zscore < 1) không? Thuật toán nào, và vì sao?
 **Có: Adam** (r = 100, ρ = 0, độ thưa 0,99). Ứng viên thứ hai là L-BFGS.
 
 Lý do:
+
 - Ở độ thưa 0,99, nnz ≈ 0,01·nd. Một vòng tốn O(nnz) với CSR và O(nd) với ma trận dày, nên mỗi
   vòng ở trạng thái z-score đắt gấp khoảng nd/(0,01·nd) ≈ **100 lần** trạng thái thô.
 - T_zscore / T_thô = 100 · vòng_zscore / vòng_thô. Z-score chỉ có lợi khi vòng_thô/vòng_zscore
@@ -210,7 +213,7 @@ nhất tới ít nhạy nhất: ____ > ____ > ____ > ____
 mặc định phổ biến" là sai):
 
 | Đặc tính đo được (ngưỡng) | Người điền | Dự đoán nên chọn | Lý do cơ chế |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: không cần. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
 | Tương quan trung bình ≥ ____ | Thiên | | |
 | Độ thưa ≥ ____ | Thắng | | |
@@ -222,7 +225,7 @@ thói quen nhưng lại thiệt). Cả nhóm chọn dòng đó khi họp chốt.
 ## Phân công điền (tóm tắt)
 
 | Người | Câu |
-|---|---|
+| --- | --- |
 | Thông | D2.1–D2.4, D6.2, D6.3, dòng "tỉ lệ thang đo" của D8.2 |
 | Tuấn | D3.1–D3.3, D7.1, D8.1, dòng "lệch tâm" của D8.2 |
 | Thiên | D4.1–D4.5, D7.2, D7.3, dòng "tương quan" của D8.2 |
