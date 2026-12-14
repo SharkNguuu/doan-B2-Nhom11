@@ -1,6 +1,6 @@
 # Dự đoán trước khi chạy — Đề tài B2: Chuẩn hoá đặc trưng đổi điều gì
 
-> Ngày chốt: ____/12/2026 · Người chốt: ____________
+> Ngày chốt: 14/12/2026 · Người chốt: Trần Ngọc Thông (thay mặt Nhóm 11)
 
 ## 0. Thiết lập (lấy từ `config.yaml`, không phải dự đoán)
 
