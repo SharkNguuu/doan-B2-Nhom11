@@ -379,10 +379,17 @@ mặc định phổ biến" là sai):
 | Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: chuẩn hoá vẫn có lợi nhưng ít hơn nhiều (tỉ số vòng thô/zscore: Adam vài đến vài chục lần theo D4.1, L-BFGS 5–30× ở r = 100 theo D5.1, so với ≥ 10³ của GD), không bắt buộc. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
 | Tương quan trung bình ≥ 0,9 | Thiên | Nesterov hoặc L-BFGS. Z-score chỉ dùng để cân thang đo, không dựa vào nó để chữa tương quan; muốn khử thì làm trắng (whitening) hoặc tăng λ. | Z-score giữ nguyên ma trận tương quan R nên κ_zscore ≈ (1 + 49ρ)/(1 − ρ): ~451 ở ρ = 0,9, ~4951 ở ρ = 0,99. GD và Adam (tiền điều kiện đường chéo) không khử được phần ngoài đường chéo, còn GD cần κ·ln(1/ε) vòng, chạm trần 10 000 khi κ ≳ 1550 (ρ ≳ 0,97). Nesterov chỉ cần √κ vòng, L-BFGS dùng thông tin độ cong. |
 | Độ thưa ≥ 0,99 | Thắng | **Không trừ trung bình** (tránh z-score mặc định): giữ CSR và dùng `co_gian` (chỉ chia σ_j) khi thang đo lệch, hoặc chạy **Adam trên dữ liệu thô** (nếu không lệch tâm, tương quan thấp). | Z-score trừ trung bình biến toàn bộ số 0 thành khác 0 (mật độ tăng ~100×), phá cấu trúc CSR: bộ nhớ lưu `X` phình ngay **25–50×** (D5.4), còn chi phí mỗi vòng tăng từ O(nnz + n) lên O(nd). Ở cỡ bài toán đủ lớn (nd lớn, d lớn), mức tăng thời gian mỗi vòng vượt mức giảm số vòng của Adam (vốn tự tiền điều kiện đường chéo) và có thể cả L-BFGS, làm **tổng thời gian thực tăng** (ứng viên "lựa chọn mặc định sai", D6.1–D6.3). Trạng thái `co_gian` (`x/σ_j`) cân lại thang đo mà vẫn giữ nguyên `0/σ_j = 0`. |
-| Lệch tâm \|μ\|/σ ≥ 3 | Tuấn | Với dữ liệu dày, dùng z-score để trừ tâm; `co_gian` không đủ. Nếu dữ liệu rất thưa, phải cân nhắc chi phí làm dày thay vì mặc định co giãn là đã xử lý lệch tâm. | Lệch tâm tạo tương quan giữa các đặc trưng và cột hệ số chặn; κ_thô tăng mạnh (D2.3), trong khi trừ trung bình đưa các đặc trưng về tâm. Ở m = 10, dự đoán κ_thô cỡ 3·10¹⁰. |
+| Lệch tâm \|μ\|/σ ≥ 3 **(mặc định sai)** | Tuấn | Với dữ liệu dày, dùng z-score để trừ tâm; `co_gian` không đủ. Nếu dữ liệu rất thưa, phải cân nhắc chi phí làm dày thay vì mặc định co giãn là đã xử lý lệch tâm. | Lệch tâm tạo tương quan giữa các đặc trưng và cột hệ số chặn; κ_thô tăng mạnh (D2.3), trong khi trừ trung bình đưa các đặc trưng về tâm. Ở m = 10, dự đoán κ_thô cỡ 3·10¹⁰. Lựa chọn mặc định phổ biến cho dữ liệu thưa là chỉ co giãn (`StandardScaler(with_mean=False)`, `MaxAbsScaler`, tức `co_gian`); vì không trừ trung bình nên κ vẫn rất lớn và lựa chọn đó sai khi dữ liệu lệch tâm. |
 
-Ít nhất một dòng phải là trường hợp **"lựa chọn mặc định là sai"** (vd. chuẩn hoá z-score theo
-thói quen nhưng lại thiệt). Cả nhóm chọn dòng đó khi họp chốt.
+Dòng **"mặc định sai"** nhóm chọn: **lệch tâm**. Theo D2.3 và dòng trên, `co_gian` không trừ trung bình
+nên κ vẫn rất lớn ở lệch tâm cao, trong khi z-score đưa κ về ~1; hiệu ứng dự kiến lớn để thấy ở
+n = 2000 và không cần thêm lần chạy nào (họ lệch tâm và trạng thái `co_gian` đã có trong lưới).
+
+Quyết định về thí nghiệm nghịch (dữ liệu thưa): giữ ở cỡ n = 2000, d = 50 như mục 6. Theo D6.1 và
+D6.3, hiệu ứng "z-score làm chậm vì phá độ thưa" dự kiến quá nhỏ để thấy ở cỡ này; kết quả "không
+thấy hiệu ứng" vẫn là kết quả kiểm chứng dự đoán. Không chạy lưới đầy đủ ở cỡ lớn vì vượt giới hạn
+15 phút. Bổ sung: đo thời gian mỗi vòng (số vòng cố định, không cần hội tụ) ở 1–2 cỡ n·d lớn hơn
+để thấy xu hướng tiệm cận.
 
 ## Phân công điền (tóm tắt)
 
