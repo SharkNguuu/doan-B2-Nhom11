@@ -142,8 +142,9 @@ giá trị tham chiếu lên tới khoảng 6,7e-6. Đây là ước lượng �
 số quan sát. Nếu chuẩn gradient hoặc sai khác nghiệm đối chiếu vượt ngưỡng trên, phải xem lại
 nghiệm tham chiếu trước khi diễn giải độ hụt tối ưu.
 
-Ghi chú minh bạch: Tuấn xác nhận chưa chạy Nesterov trên dữ liệu trước khi viết mục 3; các
-con số ở D3.1–D3.4 suy từ công thức và từ κ ở mục 2.
+Ghi chú minh bạch: Tuấn từng chạy kiểm tra Nesterov trên các bài toán quadratic tổng hợp; chưa
+chạy lưới dữ liệu cấu hình của nhóm trước khi viết mục 3. Các dự đoán D3.1–D3.4 dựa trên công
+thức và κ tại mục 2.
 
 ## 4. Adam — Thiên
 
