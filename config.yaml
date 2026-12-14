@@ -26,7 +26,7 @@ du_lieu:
 bai_toan:
   mo_hinh: [tuyen_tinh, logistic]
   lambda_l2: 1.0e-4           # phat L2 tren he so goc, khong phat he so chan
-  trang_thai: [tho, zscore]   # co them "co_gian" (chi chia do lech chuan, khong tru tam)
+  trang_thai: [tho, zscore, co_gian]   # co_gian: chi chia do lech chuan, khong tru tam (giu do thua)
   doi_chung:
     logistic_gtol: 1.0e-12    # dung sai trust-exact cho nghiem doi chung
     logistic_maxiter: 200

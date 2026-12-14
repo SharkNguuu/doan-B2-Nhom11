@@ -304,6 +304,9 @@ Lý do:
   thấy chênh lệch lớn (≳ 10×), không chỉ n mà cả **d cũng phải lớn** (d cỡ hàng trăm–nghìn, nd ≳
   10⁶–10⁷) để O(nd) áp đảo cả c₀ lẫn O(n).
 
+Ghi chú minh bạch: D6.1 được viết sau khi đã đọc D6.3, gồm phép đo vi mô ~1,3× của Thông, nên
+không độc lập với phép đo đó.
+
 **D6.2 (Thông — sinh dữ liệu thưa, CSR).** Có thuật toán nào mà chuẩn hoá z-score làm **tổng thời gian thực tăng** (tỉ số thời gian
 thô/zscore < 1) không? Thuật toán nào, và vì sao?
 
@@ -359,15 +362,18 @@ Lý do: 40 lần dựng lại có sai số lấy mẫu √(0,95·0,05/40) ≈ 0,
 
 **D8.1 (Tuấn — dự đoán ban đầu, chờ nhóm chốt).** Xếp hạng độ nhạy với chuẩn hoá (tỉ số vòng
 thô/z-score, họ thang đo, mức 100), từ nhạy nhất tới ít nhạy nhất:
-**GD > Nesterov > L-BFGS > Adam**. Dự đoán này dựa trên các tỉ số vòng ở D2–D5; nếu trung vị
-đo được đổi thứ tự, cả nhóm dùng thứ tự thực nghiệm khi chốt báo cáo.
+**GD > Nesterov > L-BFGS > Adam**.
+Lý do: tỉ số vòng thô/zscore dự đoán ở mức 100 là GD ≥ 10³ (chạm trần, D2.4), Nesterov
+≈ √(κ_thô/κ_zscore) ≈ √(10⁴/2) ≈ 70 (D3.2), L-BFGS 5–30× (D5.1), Adam vài đến vài chục lần (D4.1).
+Khoảng của L-BFGS và Adam chồng nhau, nên thứ tự hai vị trí cuối là chỗ kém chắc nhất. Nếu số
+liệu cho thứ tự khác, mục 8 của báo cáo phân tích vì sao; dự đoán này giữ nguyên.
 
 **D8.2.** Bảng quyết định dự kiến (ít nhất 4 dòng; đề yêu cầu có ít nhất một dòng mà "lựa chọn
 mặc định phổ biến" là sai):
 
 | Đặc tính đo được (ngưỡng) | Người điền | Dự đoán nên chọn | Lý do cơ chế |
 | --- | --- | --- | --- |
-| Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: không cần. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
+| Tỉ lệ thang đo ≥ ~30 | Thông | GD, Nesterov: cần chuẩn hoá (z-score khi dữ liệu dày; `co_gian` khi thưa). Adam, L-BFGS: chuẩn hoá vẫn có lợi nhưng ít hơn nhiều (tỉ số vòng thô/zscore: Adam vài đến vài chục lần theo D4.1, L-BFGS 5–30× ở r = 100 theo D5.1, so với ≥ 10³ của GD), không bắt buộc. | Chênh thang đo làm đường chéo AᵀA/n trải từ 1 tới r², nên κ ≈ r²; GD chọn bước theo trị riêng lớn nhất nên hướng có trị riêng nhỏ nhất hội tụ chậm gấp κ lần. Chia mỗi cột cho σ_j (hoặc tiền điều kiện đường chéo như Adam) đưa đường chéo về 1, κ ≈ 1. Ngưỡng: theo D2.4, 13,8·r² > 10⁴ khi r > ~27. |
 | Tương quan trung bình ≥ 0,9 | Thiên | Nesterov hoặc L-BFGS. Z-score chỉ dùng để cân thang đo, không dựa vào nó để chữa tương quan; muốn khử thì làm trắng (whitening) hoặc tăng λ. | Z-score giữ nguyên ma trận tương quan R nên κ_zscore ≈ (1 + 49ρ)/(1 − ρ): ~451 ở ρ = 0,9, ~4951 ở ρ = 0,99. GD và Adam (tiền điều kiện đường chéo) không khử được phần ngoài đường chéo, còn GD cần κ·ln(1/ε) vòng, chạm trần 10 000 khi κ ≳ 1550 (ρ ≳ 0,97). Nesterov chỉ cần √κ vòng, L-BFGS dùng thông tin độ cong. |
 | Độ thưa ≥ 0,99 | Thắng | **Không trừ trung bình** (tránh z-score mặc định): giữ CSR và dùng `co_gian` (chỉ chia σ_j) khi thang đo lệch, hoặc chạy **Adam trên dữ liệu thô** (nếu không lệch tâm, tương quan thấp). | Z-score trừ trung bình biến toàn bộ số 0 thành khác 0 (mật độ tăng ~100×), phá cấu trúc CSR: bộ nhớ lưu `X` phình ngay **25–50×** (D5.4), còn chi phí mỗi vòng tăng từ O(nnz + n) lên O(nd). Ở cỡ bài toán đủ lớn (nd lớn, d lớn), mức tăng thời gian mỗi vòng vượt mức giảm số vòng của Adam (vốn tự tiền điều kiện đường chéo) và có thể cả L-BFGS, làm **tổng thời gian thực tăng** (ứng viên "lựa chọn mặc định sai", D6.1–D6.3). Trạng thái `co_gian` (`x/σ_j`) cân lại thang đo mà vẫn giữ nguyên `0/σ_j = 0`. |
 | Lệch tâm \|μ\|/σ ≥ 3 | Tuấn | Với dữ liệu dày, dùng z-score để trừ tâm; `co_gian` không đủ. Nếu dữ liệu rất thưa, phải cân nhắc chi phí làm dày thay vì mặc định co giãn là đã xử lý lệch tâm. | Lệch tâm tạo tương quan giữa các đặc trưng và cột hệ số chặn; κ_thô tăng mạnh (D2.3), trong khi trừ trung bình đưa các đặc trưng về tâm. Ở m = 10, dự đoán κ_thô cỡ 3·10¹⁰. |
