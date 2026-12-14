@@ -142,6 +142,9 @@ giá trị tham chiếu lên tới khoảng 6,7e-6. Đây là ước lượng �
 số quan sát. Nếu chuẩn gradient hoặc sai khác nghiệm đối chiếu vượt ngưỡng trên, phải xem lại
 nghiệm tham chiếu trước khi diễn giải độ hụt tối ưu.
 
+Ghi chú minh bạch: Tuấn xác nhận chưa chạy Nesterov trên dữ liệu trước khi viết mục 3; các
+con số ở D3.1–D3.4 suy từ công thức và từ κ ở mục 2.
+
 ## 4. Adam — Thiên
 
 **D4.1.** Họ **thang đo**: tỉ số vòng thô/zscore của Adam cỡ **vài lần đến vài chục lần**, nhỏ hơn GD hàng trăm đến hàng nghìn lần (GD ở thô chạm trần, tỉ số ≥ 10²–10³). Adam **kém nhạy hơn GD**.
