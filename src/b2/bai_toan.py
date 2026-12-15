@@ -254,7 +254,9 @@ def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
     Theo de xuat:
       tuyen tinh: giai truc tiep bang binh phuong toi thieu (QR/SVD), khong lap;
       logistic:   scipy.optimize.minimize(method="trust-exact") voi gtol rat chat.
-    Bao cao phai neu duoc sai so cua chinh nghiem nay (vd. chuan gradient tai theta*).
+    trust-exact co the dung vi sai so cua mo hinh gan bang sai so may, truoc khi dat gtol.
+    Hau kiem chap nhan ||gradient||_inf <= max(10 * gtol, 1e-8); caller nen ghi lai
+    chuan gradient tai theta* nhu sai so cua nghiem doi chung.
     """
     if mo_hinh not in ("tuyen_tinh", "logistic"):
         raise ValueError(f"mo hinh khong biet: {mo_hinh}")
@@ -299,9 +301,11 @@ def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
                        hess=hessian, options={"gtol": gtol, "maxiter": maxiter})
     theta_tt = np.asarray(ket_qua.x, dtype=float)
     grad_inf = np.linalg.norm(bt.f_va_grad(theta_tt)[1], ord=np.inf)
-    if not np.all(np.isfinite(theta_tt)) or grad_inf > max(10.0 * gtol, 1e-10):
+    grad_inf_tol = max(10.0 * gtol, 1e-8)
+    if not np.all(np.isfinite(theta_tt)) or grad_inf > grad_inf_tol:
         raise RuntimeError("trust-exact khong dat gtol: "
                            f"success={ket_qua.success}, grad_inf={grad_inf:.3e}, "
+                           f"grad_inf_tol={grad_inf_tol:.3e}, "
                            f"message={ket_qua.message}")
     return phep.ve_goc(theta_tt)
 

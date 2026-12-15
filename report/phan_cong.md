@@ -1,7 +1,5 @@
 # Tuyên bố phân công — Đề tài B2
 
-> NHÁP: phần "mục báo cáo" là đề xuất, nhóm cần chốt lại.
-
 | Thành viên | Phương án số học phụ trách | Phần chung | Mục báo cáo viết |
 |---|---|---|---|
 | Trần Ngọc Thông | Hạ gradient, bước 1/L (`thuat_toan.gd`) | Sinh dữ liệu (`sinh_du_lieu.py`), đo số điều kiện κ | 1, 3 |

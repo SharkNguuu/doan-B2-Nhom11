@@ -28,6 +28,7 @@ class BaiToanDaChuanBi:
     L: float
     mu: float
     kappa: float
+    grad_inf_theta_sao: float
 
 
 def chuan_bi(ch: dict, c: CauHinhDuLieu, nhan_hat_giong: tuple, mo_hinh: str,
@@ -47,6 +48,9 @@ def chuan_bi(ch: dict, c: CauHinhDuLieu, nhan_hat_giong: tuple, mo_hinh: str,
     lam = bt_ch["lambda_l2"]
     theta_sao_goc = nghiem_doi_chung(X, y, mo_hinh, lam, bt_ch["doi_chung"]["logistic_gtol"],
                                      bt_ch["doi_chung"]["logistic_maxiter"])
+    bt_goc = BaiToan(X, y, mo_hinh, lam, trong_so_phat=np.ones(X.shape[1]))
+    _, grad_sao_goc = bt_goc.f_va_grad(theta_sao_goc)
+    grad_inf_theta_sao = float(np.linalg.norm(grad_sao_goc, ord=np.inf))
     rng0 = sinh_rng(goc, "khoi_tao", c.ma, n, mo_hinh, *nhan_hat_giong)
     u = rng0.normal(0.0, ch["thuat_toan"]["khoi_tao"]["do_lech_chuan"], X.shape[1] + 1)
     theta0_goc = PhepChuanHoa(X, "zscore").ve_goc(u)
@@ -56,9 +60,15 @@ def chuan_bi(ch: dict, c: CauHinhDuLieu, nhan_hat_giong: tuple, mo_hinh: str,
         bt, phep = tao_bai_toan(X, y, mo_hinh, lam, tt)
         theta_sao = phep.sang_trang_thai(theta_sao_goc)
         ev = np.linalg.eigvalsh(bt.hessian(theta_sao))
-        ket_qua[tt] = BaiToanDaChuanBi(bt, phep.sang_trang_thai(theta0_goc), bt.f(theta_sao),
-                                       bt.hang_so_lipschitz(), float(ev[0]),
-                                       float(ev[-1] / ev[0]))
+        ket_qua[tt] = BaiToanDaChuanBi(
+            bt=bt,
+            theta0=phep.sang_trang_thai(theta0_goc),
+            f_sao=bt.f(theta_sao),
+            L=bt.hang_so_lipschitz(),
+            mu=float(ev[0]),
+            kappa=float(ev[-1] / ev[0]),
+            grad_inf_theta_sao=grad_inf_theta_sao,
+        )
     return ket_qua, do_dac_tinh(X)
 
 
@@ -107,6 +117,7 @@ def chay_luoi_chinh(ch: dict) -> tuple[pd.DataFrame, dict]:
                                      "mo_hinh": mo_hinh, "trang_thai": tt, "thuat_toan": ten,
                                      "hat_giong": i, "n": p.bt.n, "nnz": p.bt.nnz,
                                      "kappa": p.kappa, "L": p.L, "mu": p.mu,
+                                     "grad_inf_theta_sao": p.grad_inf_theta_sao,
                                      "buoc_hoc": ts.get("buoc_hoc"),
                                      "so_vong": kq.so_vong, "so_lan_grad": kq.so_lan_grad,
                                      "so_lan_f": kq.so_lan_f, "thoi_gian_s": kq.thoi_gian_s,
