@@ -83,8 +83,20 @@ def nesterov(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, L: float, mu: flo
 def adam(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, buoc_hoc: float,
          beta1: float, beta2: float, epsilon: float, **_) -> np.ndarray:
     """Adam dung gradient day du (khong ngau nhien), co hieu chinh do lech."""
-    # TODO(Thien): cai dat.
-    raise NotImplementedError("TODO(Thien): adam")
+    theta = theta0.copy()
+    m = np.zeros_like(theta)
+    v = np.zeros_like(theta)
+    f, g = bt.f_va_grad(theta)
+    k = 0
+    while not bo_dung.ghi(f):
+        k += 1
+        m = beta1 * m + (1.0 - beta1) * g
+        v = beta2 * v + (1.0 - beta2) * g * g
+        m_mu = m / (1.0 - beta1 ** k)          # hieu chinh do lech
+        v_mu = v / (1.0 - beta2 ** k)
+        theta -= buoc_hoc * m_mu / (np.sqrt(v_mu) + epsilon)
+        f, g = bt.f_va_grad(theta)
+    return theta
 
 
 def lbfgs(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, so_cap_lich_su: int,

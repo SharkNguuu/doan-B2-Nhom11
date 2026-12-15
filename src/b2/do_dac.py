@@ -57,5 +57,14 @@ def do_buoc_hoc_adam(bt: BaiToan, theta0: np.ndarray, f_sao: float, luoi: list[f
 
     Tra ve buoc hoc duoc chon. Tieu chi chon phai ghi ro trong bao cao.
     """
-    # TODO(Thien): cai dat (dung chay_mot_lan voi tham_so | {"buoc_hoc": lr}).
-    raise NotImplementedError("TODO(Thien): do_buoc_hoc_adam")
+    tot_nhat, khoa_tot = None, None
+    with np.errstate(over="ignore", invalid="ignore"):
+        for lr in luoi:
+            kq = chay_mot_lan("adam", bt, theta0, f_sao, nguong, tran, nguong_am,
+                              tham_so | {"buoc_hoc": lr})
+            hut = kq.hut_cuoi if np.isfinite(kq.hut_cuoi) else float("inf")
+            # Hoi tu: chon so vong it nhat. Khong buoc nao hoi tu: chon hut cuoi nho nhat.
+            khoa = (0, kq.so_vong) if kq.hoi_tu else (1, hut)
+            if khoa_tot is None or khoa < khoa_tot:
+                tot_nhat, khoa_tot = lr, khoa
+    return float(tot_nhat)
