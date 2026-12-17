@@ -6,9 +6,12 @@ import numpy as np
 import pytest
 
 from b2.bai_toan import tao_bai_toan_bac_hai
+from b2.cau_hinh import doc_cau_hinh
 from b2.do_dac import do_bo_nho_dinh
+from b2.thi_nghiem import chay_chi_phi
 from b2.thong_ke import do_doc_log_log
 from b2.thuat_toan import BoDung, gd, lbfgs
+from b2.ve_hinh import hinh_chi_phi
 
 
 def test_lbfgs_hoi_tu_va_it_vong_hon_gd():
@@ -79,3 +82,33 @@ def test_do_doc_log_log_tra_nan_khi_khong_du_diem_hop_le():
     assert np.isnan(kq["do_doc"])
     assert np.isnan(kq["sai_so_chuan"])
     assert np.isnan(kq["r2"])
+
+
+def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
+    ch = doc_cau_hinh("config_thu_nhanh.yaml")
+    ch["du_lieu"]["d"] = 8
+    ch["bai_toan"]["mo_hinh"] = ["tuyen_tinh"]
+    ch["do_dac"]["chi_phi"] = {
+        "kich_co_n": [100, 200, 400, 800],
+        "so_vong_co_dinh": 15,
+        "so_lan_lap": 2,
+    }
+
+    cp, dd = chay_chi_phi(ch)
+
+    cot_cp = {
+        "ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "n", "nnz",
+        "so_vong", "so_lan_grad", "thoi_gian_s", "thoi_gian_moi_vong_s",
+    }
+    assert cot_cp <= set(cp.columns)
+    assert {"ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "do_doc", "sai_so_chuan", "r2"} <= set(dd.columns)
+    # Co ca cau hinh goc (day) va cau hinh thua nhat (0.9)
+    assert cp["ma_cau_hinh"].nunique() == 2
+    assert np.all(cp["so_vong"] > 0)
+    assert np.all(np.isfinite(cp["thoi_gian_moi_vong_s"]))
+    assert np.allclose(cp["thoi_gian_moi_vong_s"], cp["thoi_gian_s"] / cp["so_vong"])
+    assert np.all(np.isfinite(dd["do_doc"]))
+
+    tep = hinh_chi_phi(ch, cp, tmp_path)
+    assert tep == tmp_path / "h4_chi_phi_log_log.png"
+    assert tep.is_file() and tep.stat().st_size > 0

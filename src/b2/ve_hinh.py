@@ -154,8 +154,67 @@ def hinh_ket_qua_chinh(ch: dict, ktc: pd.DataFrame, ra: Path) -> Path:
 
 def hinh_chi_phi(ch: dict, cp: pd.DataFrame, ra: Path) -> Path:
     """h4_chi_phi_log_log.png: thoi gian moi vong theo n tren thang log hai chieu."""
-    # TODO(Thang): cai dat.
-    raise NotImplementedError("TODO(Thang): hinh_chi_phi")
+    from matplotlib.lines import Line2D
+
+    cac_ma = list(dict.fromkeys(cp["ma_cau_hinh"]))
+    cac_mh = [mh for mh in ch["bai_toan"]["mo_hinh"] if mh in set(cp["mo_hinh"])]
+    cac_tt = [tt for tt in ch["bai_toan"]["trang_thai"] if tt in set(cp["trang_thai"])]
+    ds_ten = [t for t in ch["thuat_toan"]["danh_sach"] if t in set(cp["thuat_toan"])]
+    ten_mh = {"tuyen_tinh": "Tuyến tính", "logistic": "Logistic"}
+    nhan_tt = {"tho": "thô", "zscore": "z-score", "co_gian": "chỉ co giãn"}
+
+    fig, axes = plt.subplots(
+        len(cac_mh),
+        len(cac_ma),
+        squeeze=False,
+        sharey=True,
+        figsize=(4.8 * len(cac_ma), 3.5 * len(cac_mh) + 0.8),
+    )
+    for i, mh in enumerate(cac_mh):
+        for j, ma in enumerate(cac_ma):
+            ax = axes[i, j]
+            con = cp[(cp["mo_hinh"] == mh) & (cp["ma_cau_hinh"] == ma)]
+            for ten in ds_ten:
+                for tt in cac_tt:
+                    g = con[(con["thuat_toan"] == ten) & (con["trang_thai"] == tt)].sort_values("n")
+                    if g.empty:
+                        continue
+                    ax.loglog(
+                        g["n"].to_numpy(dtype=float),
+                        g["thoi_gian_moi_vong_s"].to_numpy(dtype=float),
+                        linestyle=NET.get(tt, "-"),
+                        color=MAU.get(ten),
+                        marker="o",
+                        ms=4,
+                        lw=1.3,
+                    )
+            if not con.empty:
+                ns = np.sort(con["n"].unique().astype(float))
+                y0 = float(con[con["n"] == ns[0]]["thoi_gian_moi_vong_s"].median())
+                if np.isfinite(y0) and y0 > 0 and ns.size >= 2:
+                    ax.loglog(ns, y0 * (ns / ns[0]), color="0.45", ls="-.", lw=0.9)
+                ax.set_xticks(ns)
+                ax.set_xticklabels([f"{int(n)}" for n in ns])
+            ax.minorticks_off()
+            ax.set_title(f"{ten_mh.get(mh, mh)} · {ma}", fontsize=9.5)
+            ax.set_xlabel("Số mẫu n (mẫu, trục log)")
+            if j == 0:
+                ax.set_ylabel("Thời gian mỗi vòng (giây/vòng, trục log)")
+            ax.grid(alpha=0.25)
+
+    chu_giai = [Line2D([], [], color=MAU.get(t), marker="o", lw=1.3, label=t) for t in ds_ten]
+    chu_giai += [
+        Line2D([], [], color="k", ls=NET.get(tt, "-"), lw=1.3, label=nhan_tt.get(tt, tt))
+        for tt in cac_tt
+    ]
+    chu_giai.append(Line2D([], [], color="0.45", ls="-.", lw=0.9, label="tham chiếu O(n) (độ dốc 1)"))
+    fig.suptitle("Chi phí thời gian mỗi vòng lặp theo kích cỡ mẫu n trên thang log-log", fontsize=11)
+    fig.legend(handles=chu_giai, loc="lower center", ncol=min(len(chu_giai), 5), fontsize=8)
+    fig.tight_layout(rect=(0, 0.08, 1, 0.97))
+    duong = ra / "h4_chi_phi_log_log.png"
+    fig.savefig(duong, dpi=ch["dau_ra"]["dpi"])
+    plt.close(fig)
+    return duong
 
 
 def hinh_hoi_tu(ch: dict, lich_su: dict, ra: Path) -> Path:
