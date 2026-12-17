@@ -142,9 +142,27 @@ Có ba cách xử lý: nâng trần; dùng phương pháp cho dữ liệu kiểm
 
 (ρ đo là trung bình |hệ số tương quan| ngoài đường chéo; m đo là max |μⱼ|/σⱼ.)
 
-[THÔNG VIẾT: đặc tính đo có khớp danh nghĩa không? Giải thích hai chỗ lệch: (1) ρ đo ≈ 0,018
-khi ρ = 0, (gợi ý: với n = 2000, |hệ số tương quan mẫu| của hai cột độc lập cỡ bao nhiêu?);
-(2) r đo = 118 ở s = 0,99 (gợi ý: mỗi cột chỉ còn ~20 số khác 0).]
+Đặc tính đo khớp danh nghĩa, trừ hai chỗ lệch. Cả hai đều giải thích được bằng dao động của mẫu
+hữu hạn, không phải lỗi sinh dữ liệu.
+
+- **ρ đo ≈ 0,018 khi ρ = 0.** Với hai cột độc lập, hệ số tương quan mẫu xấp xỉ N(0, 1/n). Với
+  n = 2000, độ lệch chuẩn của nó là 1/√2000 ≈ 0,0224. ρ đo lấy trung bình của |r| nên luôn dương,
+  với kỳ vọng E|r| ≈ 0,0224·√(2/π) ≈ 0,018, khớp với giá trị đo. Đây là độ chệch tất yếu của
+  thống kê |r|, không có tương quan thật nào bị cài vào.
+- **r đo = 118 ở s = 0,99.** Mỗi cột chỉ còn khoảng 20 số khác 0, nên σ ước lượng rất kém chính
+  xác. Bản thân số phần tử khác 0 dao động khoảng ±√20 ≈ ±4,5 (khoảng 22 %), làm σ lệch khoảng
+  11 %. Giá trị của 20 phần tử đó góp thêm khoảng 1/√(2·20) ≈ 16 %. Gộp lại, sai số tương đối của
+  σ cỡ 15–20 %. Tỉ số r đo = max σ / min σ còn khuếch đại nhiễu này theo một chiều cố định: cột có
+  σ lớn nhất thường là cột bị nhiễu đẩy lên, cột nhỏ nhất thường là cột bị đẩy xuống. Chỉ cần mỗi
+  đầu lệch khoảng 8 % đã có 1,08/0,92 ≈ 1,17. Vì vậy r đo bị chệch lên, không dao động đối xứng
+  quanh 100.
+
+Ảnh hưởng đến kết luận: ρ ≈ 0,018 không đáng kể và không ảnh hưởng đến κ. Với r = 118, vì κ tăng
+cỡ r², κ của họ thưa có thể lớn hơn danh nghĩa khoảng 1,4 lần. Dữ liệu xác nhận điều này: κ_thô
+ở s = 0,99 là 1,39·10⁴, so với 1,02·10⁴ ở cấu hình gốc (gấp 1,36 lần). So `tho` với `zscore`
+trong cùng một cấu hình thì không sao. Nhưng nếu so số vòng giữa họ thưa và họ đặc "cùng
+r = 100", phần chênh này là một yếu tố gây nhiễu. Vì vậy báo cáo luôn ghi r và κ đo được bên cạnh
+giá trị danh nghĩa, và kiểm tra rằng kết luận không đổi khi dùng giá trị đo.
 
 ### 1.4. Sự thật đối chứng
 
