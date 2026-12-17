@@ -4,9 +4,8 @@
 
 ## 1. Bài toán, dữ liệu và sự thật đối chứng
 
-<!-- Phụ trách: Thông. KHUNG: phần công thức và bảng đã điền từ code và config; các chỗ
-     [THÔNG VIẾT] là phần Thông tự viết bằng lời của mình (có câu hỏi gợi ý).
-     Số trong bảng hiện lấy từ results_kham_pha/ (script khám phá, 1 hạt giống). Khi run_all
+<!-- Phụ trách: Thông. Công thức và bảng lấy từ code và config; các đoạn giải thích là câu
+     trả lời của Thông. Số trong bảng hiện lấy từ results_kham_pha/ (script khám phá, 1 hạt giống). Khi run_all
      chạy được phải thay bằng số trong results/ (quy định: mọi con số tìm được trong results/). -->
 
 ### 1.1. Bài toán
