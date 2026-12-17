@@ -58,6 +58,8 @@ Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 <!-- TODO(Thắng, mỗi người bổ sung phần mình): ghi rõ hàm thư viện và phiên bản dùng cho từng
 thuật toán và cho nghiệm đối chứng (đề mục 5.1). -->
 
+- **L-BFGS** (Vũ Văn Thắng): dùng `scipy.optimize.minimize(..., method="L-BFGS-B")`, `scipy==1.18.1`, tắt `ftol`/`gtol` nội bộ (`ftol=0.0`, `gtol=0.0`), dừng bằng bộ dừng chung `BoDung` qua `callback` (`StopIteration`).
+
 ## Cấu trúc
 
 ```

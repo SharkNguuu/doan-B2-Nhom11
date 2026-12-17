@@ -17,6 +17,7 @@ PHU TRACH: gd -> Thong · nesterov -> Tuan · adam -> Thien · lbfgs -> Thang
 from __future__ import annotations
 
 import numpy as np
+from scipy.optimize import minimize
 
 from . import LoiDoDac
 from .bai_toan import BaiToan
@@ -127,8 +128,47 @@ def lbfgs(bt: BaiToan, theta0: np.ndarray, bo_dung: BoDung, so_cap_lich_su: int,
     Phai tat moi tieu chuan dung noi bo cua thu vien, va goi bo_dung.ghi() moi vong
     (goi y: tham so callback; nem StopIteration de dung som).
     """
-    # TODO(Thang): cai dat; ghi ro ham va phien ban SciPy trong README.
-    raise NotImplementedError("TODO(Thang): lbfgs")
+    theta_cuoi = theta0.astype(np.float64, copy=True)
+    if bo_dung.ghi(bt.f(theta_cuoi)):
+        return theta_cuoi
+
+    gan_nhat: dict[str, object] = {"x": None, "f": None}
+
+    def muc_tieu(x: np.ndarray) -> tuple[float, np.ndarray]:
+        f_val, g_val = bt.f_va_grad(x)
+        gan_nhat["x"] = x.copy()
+        gan_nhat["f"] = float(f_val)
+        return float(f_val), np.asarray(g_val, dtype=np.float64)
+
+    def sau_moi_vong(xk: np.ndarray) -> None:
+        nonlocal theta_cuoi
+        theta_cuoi = xk.copy()
+        if gan_nhat["x"] is not None and np.array_equal(xk, gan_nhat["x"]):
+            f_k = float(gan_nhat["f"])
+        else:
+            f_k = bt.f(xk)
+        if bo_dung.ghi(f_k):
+            raise StopIteration
+
+    try:
+        kq = minimize(
+            muc_tieu,
+            theta_cuoi,
+            method="L-BFGS-B",
+            jac=True,
+            callback=sau_moi_vong,
+            options={
+                "maxcor": int(so_cap_lich_su),
+                "ftol": 0.0,
+                "gtol": 0.0,
+                "maxiter": int(bo_dung.tran) + 10,
+                "maxfun": (int(bo_dung.tran) + 10) * 50,
+            },
+        )
+        theta_cuoi = np.asarray(kq.x, dtype=np.float64)
+    except StopIteration:
+        pass
+    return theta_cuoi
 
 
 THUAT_TOAN = {"gd": gd, "nesterov": nesterov, "adam": adam, "lbfgs": lbfgs}
