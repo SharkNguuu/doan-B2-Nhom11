@@ -22,7 +22,9 @@ from pathlib import Path  # noqa: E402
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC / "src"))
 
-from b2 import thi_nghiem, ve_hinh  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from b2 import thi_nghiem, thi_nghiem_nesterov, ve_hinh  # noqa: E402
 from b2.cau_hinh import doc_cau_hinh  # noqa: E402
 
 COT_BAT_BUOC = ["phuong_an", "bai_toan", "kich_co", "sai_so", "thoi_gian_s", "bo_nho_byte", "ghi_chu"]
@@ -46,10 +48,16 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> "pd.DataFrame":  # noqa: F821
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="config.yaml")
+    ap.add_argument("--chi-nesterov", action="store_true",
+                    help="Kiểm tra riêng GD và Nesterov trong thư mục con kiem_tra_nesterov")
     args = ap.parse_args()
 
     ch = doc_cau_hinh(GOC / args.config)
     ra = GOC / ch["dau_ra"]["thu_muc"]
+    if args.chi_nesterov:
+        ra = ra / "kiem_tra_nesterov"
+        ch["thuat_toan"]["danh_sach"] = ["gd", "nesterov"]
+        ch["do_dac"]["do_bo_nho"] = False
     if ra.exists():
         shutil.rmtree(ra)          # results/ luon sinh lai tu dau
     ra.mkdir(parents=True)
@@ -66,6 +74,12 @@ def main() -> int:
     luoi.to_csv(ra / "chi_tiet_luoi.csv", index=False)
     log.info("luoi chinh: %d lan chay, %.1f s", len(luoi), time.perf_counter() - t0)
 
+    ve_hinh.hinh_hoi_tu(ch, lich_su, ra)
+    bo_sung = thi_nghiem_nesterov.chay_bo_sung(ch, luoi, ra)
+    if args.chi_nesterov:
+        log.info("Kiem tra rieng GD va Nesterov: %.1f s", time.perf_counter() - t0)
+        return 0
+
     ktc = thi_nghiem.tinh_khoang_tin_cay(ch, luoi)
     ktc.to_csv(ra / "khoang_tin_cay.csv", index=False)
 
@@ -79,13 +93,13 @@ def main() -> int:
         dp.to_csv(ra / "do_phu.csv", index=False)
         log.info("do phu: xong, %.1f s", time.perf_counter() - t0)
 
-    bang_ket_qua(ch, luoi, chi_phi).to_csv(ra / "ket_qua.csv", index=False)
+    tong = pd.concat([bang_ket_qua(ch, luoi, chi_phi), bo_sung], ignore_index=True)
+    tong[COT_BAT_BUOC].to_csv(ra / "ket_qua.csv", index=False)
 
     ve_hinh.hinh_so_vong(ch, luoi, ra)
     ve_hinh.hinh_so_dieu_kien(ch, luoi, ra)
     ve_hinh.hinh_ket_qua_chinh(ch, ktc, ra)
     ve_hinh.hinh_chi_phi(ch, chi_phi, ra)
-    ve_hinh.hinh_hoi_tu(ch, lich_su, ra)
     log.info("xong toan bo trong %.1f s", time.perf_counter() - t0)
     return 0
 

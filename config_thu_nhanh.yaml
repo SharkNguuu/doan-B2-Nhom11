@@ -58,6 +58,7 @@ thuat_toan:
   lbfgs:
     so_cap_lich_su: 10
 do_dac:
+  kappa_bac_hai: [1, 4, 16, 64, 256]
   so_hat_giong: 3
   do_bo_nho: true
   so_vong_do_bo_nho: 50
