@@ -128,15 +128,15 @@ def chay_luoi_chinh(ch: dict) -> tuple[pd.DataFrame, dict]:
     return pd.DataFrame(dong), lich_su
 
 
-def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame) -> pd.DataFrame:
-    """Ti so tho / zscore cua so vong VA cua thoi gian, ghep cap theo hat giong.
+def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame, tu: str = "tho",
+                        mau: str = "zscore") -> pd.DataFrame:
+    """Ti so tu / mau cua so vong VA cua thoi gian, ghep cap theo hat giong.
 
-    df: bang tra ve tu chay_luoi_chinh. Moi dong ket qua ung voi (ho, muc, mo_hinh, thuat_toan).
-    Cot bat buoc (hinh_ket_qua_chinh doc cac cot nay):
-      ho, muc, mo_hinh, thuat_toan, so_cap_dung, so_cap_cham_tran,
-      ti_so_vong, ti_so_vong_duoi, ti_so_vong_tren,
-      ti_so_thoi_gian, ti_so_thoi_gian_duoi, ti_so_thoi_gian_tren
-    Cap co lan cham tran: loai khoi khoang tin cay va DEM RIENG (so_cap_cham_tran).
+    (Giu nguyen cac cot cu.) Cot them:
+      cap: "tu/mau"
+      ti_so_vong_can_duoi, ti_so_thoi_gian_can_duoi: trung binh nhan cua ti so tren cac cap
+        co mau hoi tu (tu co the cham tran -> day la CAN DUOI cua ti so that)
+      la_can_duoi: True neu co lan tu cham tran trong cac cap do
     """
     muc_tin = ch["do_dac"]["khoang_tin_cay"]["muc"]
     goc = cau_hinh_goc(ch)
@@ -147,17 +147,26 @@ def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame) -> pd.DataFrame:
             for mo_hinh in ch["bai_toan"]["mo_hinh"]:
                 for ten in ch["thuat_toan"]["danh_sach"]:
                     nhom = con[(con["mo_hinh"] == mo_hinh) & (con["thuat_toan"] == ten)]
-                    tho = nhom[nhom["trang_thai"] == "tho"].set_index("hat_giong")
-                    zs = nhom[nhom["trang_thai"] == "zscore"].set_index("hat_giong")
-                    chung = tho.index.intersection(zs.index).sort_values()   # ghep cap theo hat giong
-                    tho, zs = tho.loc[chung], zs.loc[chung]
-                    dung = (tho["hoi_tu"].to_numpy(dtype=bool)
-                            & zs["hoi_tu"].to_numpy(dtype=bool))             # loai cap co lan cham tran
-                    kv = khoang_tin_cay_log_ti_so(tho["so_vong"].to_numpy(float)[dung],
-                                                  zs["so_vong"].to_numpy(float)[dung], muc_tin)
-                    kt = khoang_tin_cay_log_ti_so(tho["thoi_gian_s"].to_numpy(float)[dung],
-                                                  zs["thoi_gian_s"].to_numpy(float)[dung], muc_tin)
+                    a = nhom[nhom["trang_thai"] == tu].set_index("hat_giong")
+                    b = nhom[nhom["trang_thai"] == mau].set_index("hat_giong")
+                    chung = a.index.intersection(b.index).sort_values()   # ghep cap theo hat giong
+                    a, b = a.loc[chung], b.loc[chung]
+                    hoi_a = a["hoi_tu"].to_numpy(dtype=bool)
+                    hoi_b = b["hoi_tu"].to_numpy(dtype=bool)
+                    dung = hoi_a & hoi_b                                   # loai cap co lan cham tran
+                    kv = khoang_tin_cay_log_ti_so(a["so_vong"].to_numpy(float)[dung],
+                                                  b["so_vong"].to_numpy(float)[dung], muc_tin)
+                    kt = khoang_tin_cay_log_ti_so(a["thoi_gian_s"].to_numpy(float)[dung],
+                                                  b["thoi_gian_s"].to_numpy(float)[dung], muc_tin)
+
+                    def can_duoi(cot: str) -> float:
+                        if not hoi_b.any():
+                            return float("nan")
+                        r = a[cot].to_numpy(float)[hoi_b] / b[cot].to_numpy(float)[hoi_b]
+                        return float(np.exp(np.mean(np.log(r))))
+
                     dong.append({"ho": ho, "muc": muc, "mo_hinh": mo_hinh, "thuat_toan": ten,
+                                 "cap": f"{tu}/{mau}",
                                  "so_cap_dung": int(dung.sum()),
                                  "so_cap_cham_tran": int((~dung).sum()),
                                  "ti_so_vong": kv["ti_so"],
@@ -165,7 +174,10 @@ def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame) -> pd.DataFrame:
                                  "ti_so_vong_tren": kv["ti_so_tren"],
                                  "ti_so_thoi_gian": kt["ti_so"],
                                  "ti_so_thoi_gian_duoi": kt["ti_so_duoi"],
-                                 "ti_so_thoi_gian_tren": kt["ti_so_tren"]})
+                                 "ti_so_thoi_gian_tren": kt["ti_so_tren"],
+                                 "ti_so_vong_can_duoi": can_duoi("so_vong"),
+                                 "ti_so_thoi_gian_can_duoi": can_duoi("thoi_gian_s"),
+                                 "la_can_duoi": bool((~hoi_a[hoi_b]).any())})
     return pd.DataFrame(dong)
 
 
