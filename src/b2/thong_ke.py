@@ -37,5 +37,20 @@ def khoang_tin_cay_log_ti_so(tu: np.ndarray, mau: np.ndarray, muc: float = 0.95)
 
 def do_doc_log_log(x: np.ndarray, y: np.ndarray) -> dict:
     """Hoi quy log y = a + p log x. Tra ve dict: do_doc, sai_so_chuan, r2."""
-    # TODO(Thang): cai dat (scipy.stats.linregress).
-    raise NotImplementedError("TODO(Thang): do_doc_log_log")
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if x.shape != y.shape:
+        raise ValueError("x va y phai cung kich thuoc")
+    dung = np.isfinite(x) & np.isfinite(y) & (x > 0) & (y > 0)
+    nan = float("nan")
+    if int(np.count_nonzero(dung)) < 2:
+        return {"do_doc": nan, "sai_so_chuan": nan, "r2": nan}
+    lx, ly = np.log(x[dung]), np.log(y[dung])
+    if np.all(lx == lx[0]):
+        return {"do_doc": nan, "sai_so_chuan": nan, "r2": nan}
+    kq = stats.linregress(lx, ly)
+    return {
+        "do_doc": float(kq.slope),
+        "sai_so_chuan": float(kq.stderr),
+        "r2": float(kq.rvalue ** 2),
+    }

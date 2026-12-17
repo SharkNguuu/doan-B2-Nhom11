@@ -1,8 +1,13 @@
-"""Kiem thu don vi cho phan cua Vu Van Thang: L-BFGS."""
+"""Kiem thu don vi cho phan cua Vu Van Thang: L-BFGS, do bo nho dinh, do doc log-log."""
+
+import tracemalloc
 
 import numpy as np
+import pytest
 
 from b2.bai_toan import tao_bai_toan_bac_hai
+from b2.do_dac import do_bo_nho_dinh
+from b2.thong_ke import do_doc_log_log
 from b2.thuat_toan import BoDung, gd, lbfgs
 
 
@@ -44,3 +49,33 @@ def test_lbfgs_dung_ngay_khi_diem_dau_da_dat_nguong():
     assert bd.so_vong == 0
     assert bt.so_lan_grad == 0
     np.testing.assert_array_equal(theta, np.zeros(8))
+
+
+def test_do_bo_nho_dinh_tra_so_nguyen_duong_va_giu_nguyen_bo_dem():
+    bt, theta0 = tao_bai_toan_bac_hai(100.0, 32, np.random.default_rng(11))
+    bt.so_lan_f, bt.so_lan_grad = 3, 7
+
+    dinh_gd = do_bo_nho_dinh("gd", bt, theta0, so_vong=10, tham_so={"L": bt.L})
+    dinh_lbfgs = do_bo_nho_dinh("lbfgs", bt, theta0, so_vong=10, tham_so={"so_cap_lich_su": 5})
+
+    assert isinstance(dinh_gd, int) and dinh_gd > 0
+    assert isinstance(dinh_lbfgs, int) and dinh_lbfgs > 0
+    assert not tracemalloc.is_tracing()
+    assert (bt.so_lan_f, bt.so_lan_grad) == (3, 7)
+
+
+def test_do_doc_log_log_khop_luat_luy_thua_chinh_xac():
+    x = np.array([1000.0, 2000.0, 4000.0, 8000.0])
+    y = 2.5e-6 * (x ** 1.5)
+    kq = do_doc_log_log(x, y)
+
+    assert kq["do_doc"] == pytest.approx(1.5, rel=1e-12)
+    assert kq["sai_so_chuan"] == pytest.approx(0.0, abs=1e-12)
+    assert kq["r2"] == pytest.approx(1.0, rel=1e-12)
+
+
+def test_do_doc_log_log_tra_nan_khi_khong_du_diem_hop_le():
+    kq = do_doc_log_log(np.array([1000.0, -5.0]), np.array([1.0, 2.0]))
+    assert np.isnan(kq["do_doc"])
+    assert np.isnan(kq["sai_so_chuan"])
+    assert np.isnan(kq["r2"])
