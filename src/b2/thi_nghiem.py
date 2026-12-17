@@ -13,9 +13,10 @@ import numpy as np
 import pandas as pd
 
 from .bai_toan import BaiToan, PhepChuanHoa, nghiem_doi_chung, tao_bai_toan
-from .cau_hinh import CauHinhDuLieu, liet_ke_cau_hinh, sinh_rng
+from .cau_hinh import CauHinhDuLieu, cau_hinh_goc, liet_ke_cau_hinh, sinh_rng
 from .do_dac import chay_mot_lan, do_bo_nho_dinh, do_buoc_hoc_adam
 from .sinh_du_lieu import do_dac_tinh, sinh_du_lieu
+from .thong_ke import khoang_tin_cay_log_ti_so
 
 log = logging.getLogger("b2")
 
@@ -127,18 +128,57 @@ def chay_luoi_chinh(ch: dict) -> tuple[pd.DataFrame, dict]:
     return pd.DataFrame(dong), lich_su
 
 
-def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame) -> pd.DataFrame:
-    """Ti so tho / zscore cua so vong VA cua thoi gian, ghep cap theo hat giong.
+def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame, tu: str = "tho",
+                        mau: str = "zscore") -> pd.DataFrame:
+    """Ti so tu / mau cua so vong VA cua thoi gian, ghep cap theo hat giong.
 
-    df: bang tra ve tu chay_luoi_chinh. Moi dong ket qua ung voi (ho, muc, mo_hinh, thuat_toan).
-    Cot bat buoc (hinh_ket_qua_chinh doc cac cot nay):
-      ho, muc, mo_hinh, thuat_toan, so_cap_dung, so_cap_cham_tran,
-      ti_so_vong, ti_so_vong_duoi, ti_so_vong_tren,
-      ti_so_thoi_gian, ti_so_thoi_gian_duoi, ti_so_thoi_gian_tren
-    Cap co lan cham tran: loai khoi khoang tin cay va DEM RIENG (so_cap_cham_tran).
+    (Giu nguyen cac cot cu.) Cot them:
+      cap: "tu/mau"
+      ti_so_vong_can_duoi, ti_so_thoi_gian_can_duoi: trung binh nhan cua ti so tren cac cap
+        co mau hoi tu (tu co the cham tran -> day la CAN DUOI cua ti so that)
+      la_can_duoi: True neu co lan tu cham tran trong cac cap do
     """
-    # TODO(Thien): cai dat bang thong_ke.khoang_tin_cay_log_ti_so.
-    raise NotImplementedError("TODO(Thien): tinh_khoang_tin_cay")
+    muc_tin = ch["do_dac"]["khoang_tin_cay"]["muc"]
+    goc = cau_hinh_goc(ch)
+    dong = []
+    for ho, cac_muc in ch["du_lieu"]["ho_du_lieu"].items():
+        for muc in cac_muc:
+            con = df[df["ma_cau_hinh"] == goc.thay(ho, muc).ma]
+            for mo_hinh in ch["bai_toan"]["mo_hinh"]:
+                for ten in ch["thuat_toan"]["danh_sach"]:
+                    nhom = con[(con["mo_hinh"] == mo_hinh) & (con["thuat_toan"] == ten)]
+                    a = nhom[nhom["trang_thai"] == tu].set_index("hat_giong")
+                    b = nhom[nhom["trang_thai"] == mau].set_index("hat_giong")
+                    chung = a.index.intersection(b.index).sort_values()   # ghep cap theo hat giong
+                    a, b = a.loc[chung], b.loc[chung]
+                    hoi_a = a["hoi_tu"].to_numpy(dtype=bool)
+                    hoi_b = b["hoi_tu"].to_numpy(dtype=bool)
+                    dung = hoi_a & hoi_b                                   # loai cap co lan cham tran
+                    kv = khoang_tin_cay_log_ti_so(a["so_vong"].to_numpy(float)[dung],
+                                                  b["so_vong"].to_numpy(float)[dung], muc_tin)
+                    kt = khoang_tin_cay_log_ti_so(a["thoi_gian_s"].to_numpy(float)[dung],
+                                                  b["thoi_gian_s"].to_numpy(float)[dung], muc_tin)
+
+                    def can_duoi(cot: str) -> float:
+                        if not hoi_b.any():
+                            return float("nan")
+                        r = a[cot].to_numpy(float)[hoi_b] / b[cot].to_numpy(float)[hoi_b]
+                        return float(np.exp(np.mean(np.log(r))))
+
+                    dong.append({"ho": ho, "muc": muc, "mo_hinh": mo_hinh, "thuat_toan": ten,
+                                 "cap": f"{tu}/{mau}",
+                                 "so_cap_dung": int(dung.sum()),
+                                 "so_cap_cham_tran": int((~dung).sum()),
+                                 "ti_so_vong": kv["ti_so"],
+                                 "ti_so_vong_duoi": kv["ti_so_duoi"],
+                                 "ti_so_vong_tren": kv["ti_so_tren"],
+                                 "ti_so_thoi_gian": kt["ti_so"],
+                                 "ti_so_thoi_gian_duoi": kt["ti_so_duoi"],
+                                 "ti_so_thoi_gian_tren": kt["ti_so_tren"],
+                                 "ti_so_vong_can_duoi": can_duoi("so_vong"),
+                                 "ti_so_thoi_gian_can_duoi": can_duoi("thoi_gian_s"),
+                                 "la_can_duoi": bool((~hoi_a[hoi_b]).any())})
+    return pd.DataFrame(dong)
 
 
 def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -156,11 +196,53 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     raise NotImplementedError("TODO(Thang): chay_chi_phi")
 
 
+def _vong_tho_zscore(ch: dict, c: CauHinhDuLieu, mo_hinh: str, ten: str,
+                     nhan: tuple) -> tuple[int, int] | None:
+    """Chay thuat toan o hai trang thai tren MOT hat giong; tra ve (vong_tho, vong_zscore).
+    Tra ve None neu mot trong hai lan cham tran (cap bi loai)."""
+    if ten == "adam":
+        raise ValueError("kiem_tra_do_phu chua ho tro adam (can buoc hoc da chon)")
+    dung = ch["thuat_toan"]["dung"]
+    pb, _ = chuan_bi(ch, c, nhan, mo_hinh)
+    vong = {}
+    for tt in ("tho", "zscore"):
+        p = pb[tt]
+        kq = chay_mot_lan(ten, p.bt, p.theta0, p.f_sao, dung["nguong_hut_tuong_doi"],
+                          dung["tran_vong_lap"], dung["nguong_am_cho_phep"],
+                          _tham_so(ch, ten, p, None))
+        if not kq.hoi_tu:
+            return None
+        vong[tt] = kq.so_vong
+    return vong["tho"], vong["zscore"]
+
+
 def kiem_tra_do_phu(ch: dict) -> pd.DataFrame:
     """Dung lai khoang tin cay nhieu lan (ch["do_dac"]["do_phu"]) va dem ti le khoang chua
     gia tri tham chieu (trung binh tren nhieu hat giong RIENG).
 
     Tra ve bang co cot: lan, k, duoi_log, tren_log, chua_tham_chieu.
     """
-    # TODO(Thien): cai dat.
-    raise NotImplementedError("TODO(Thien): kiem_tra_do_phu")
+    dp = ch["do_dac"]["do_phu"]
+    muc_tin = ch["do_dac"]["khoang_tin_cay"]["muc"]
+    c = cau_hinh_goc(ch).thay(dp["ho"], dp["muc"])
+    mo_hinh, ten = dp["mo_hinh"], dp["thuat_toan"]
+
+    # Gia tri tham chieu: trung binh log ti so tren nhieu hat giong rieng (nhan "tham_chieu").
+    cap = [_vong_tho_zscore(ch, c, mo_hinh, ten, ("tham_chieu", j))
+           for j in range(dp["so_hat_giong_tham_chieu"])]
+    cap = [x for x in cap if x is not None]
+    tham_chieu = float(np.mean([np.log(a / b) for a, b in cap]))
+    log.info("do phu: tham chieu = %.4f (tu %d hat giong)", tham_chieu, len(cap))
+
+    dong = []
+    for lan in range(dp["so_lan_mo_phong"]):
+        # Moi lan dung lai: so_hat_giong hat giong moi (nhan "mo_phong"), khong dung lai tham chieu.
+        cap = [_vong_tho_zscore(ch, c, mo_hinh, ten, ("mo_phong", lan, i))
+               for i in range(ch["do_dac"]["so_hat_giong"])]
+        cap = [x for x in cap if x is not None]
+        ktc = khoang_tin_cay_log_ti_so(np.array([a for a, _ in cap], dtype=float),
+                                       np.array([b for _, b in cap], dtype=float), muc_tin)
+        dong.append({"lan": lan, "k": ktc["k"], "duoi_log": ktc["duoi_log"],
+                     "tren_log": ktc["tren_log"],
+                     "chua_tham_chieu": bool(ktc["duoi_log"] <= tham_chieu <= ktc["tren_log"])})
+    return pd.DataFrame(dong)

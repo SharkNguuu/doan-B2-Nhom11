@@ -99,8 +99,57 @@ def hinh_so_dieu_kien(ch: dict, df: pd.DataFrame, ra: Path) -> Path:
 def hinh_ket_qua_chinh(ch: dict, ktc: pd.DataFrame, ra: Path) -> Path:
     """h3_ket_qua_chinh_ti_so.png — KET QUA CHINH: ti so tho / zscore (so vong va thoi gian)
     kem khoang tin cay 95%, cho moi thuat toan, moi ho / muc. ktc: bang tu tinh_khoang_tin_cay."""
-    # TODO(Thien): cai dat.
-    raise NotImplementedError("TODO(Thien): hinh_ket_qua_chinh")
+    from matplotlib.lines import Line2D
+
+    if "cap" in ktc.columns:
+        ktc = ktc[ktc["cap"] == "tho/zscore"]
+    ho_du_lieu = ch["du_lieu"]["ho_du_lieu"]
+    thuat_toan = ch["thuat_toan"]["danh_sach"]
+    mo_hinh = ch["bai_toan"]["mo_hinh"]
+    chi_so = [("số vòng", "ti_so_vong"), ("thời gian", "ti_so_thoi_gian")]
+    mau = [MAU.get(t) for t in thuat_toan]
+    net = ["-", "--", ":", "-."]
+
+    fig, truc = plt.subplots(len(chi_so), len(ho_du_lieu), squeeze=False,
+                             figsize=(4.2 * len(ho_du_lieu), 3.6 * len(chi_so) + 0.8))
+    for h, (nhan, cot) in enumerate(chi_so):
+        for c, (ho, cac_muc) in enumerate(ho_du_lieu.items()):
+            ax = truc[h][c]
+            vi_tri = {float(m): i for i, m in enumerate(cac_muc)}
+            ax.axhline(1.0, color="gray", lw=0.8)         # ti so 1: chuan hoa khong doi gi
+            for j, ten in enumerate(thuat_toan):
+                for k, mh in enumerate(mo_hinh):
+                    d = ktc[(ktc["ho"] == ho) & (ktc["thuat_toan"] == ten)
+                            & (ktc["mo_hinh"] == mh)]
+                    x = d["muc"].astype(float).map(vi_tri).to_numpy(float)
+                    y = d[cot].to_numpy(float)
+                    duoi = np.clip(y - d[cot + "_duoi"].to_numpy(float), 0, None)
+                    tren = np.clip(d[cot + "_tren"].to_numpy(float) - y, 0, None)
+                    ax.errorbar(x, y, yerr=[duoi, tren], color=mau[j], ls=net[k % len(net)],
+                                marker="o", ms=4, capsize=3, lw=1.2)
+                    cd = d[cot + "_can_duoi"].to_numpy(float)
+                    la_cd = d["la_can_duoi"].to_numpy(bool)
+                    ax.plot(x[la_cd], cd[la_cd], ls="none", marker="^", ms=7,
+                            mfc="none", mec=mau[j])      # can duoi: lan cham tran
+            ax.set_yscale("log")
+            ax.set_xticks(range(len(cac_muc)))
+            ax.set_xticklabels([f"{m:g}" for m in cac_muc])
+            ax.set_title(TEN_HO.get(ho, ho))
+            ax.set_xlabel("mức")
+            ax.set_ylabel(f"tỉ số thô / z-score ({nhan})")
+
+    cu_giai = [Line2D([], [], color=mau[j], marker="o", label=ten)
+               for j, ten in enumerate(thuat_toan)]
+    cu_giai += [Line2D([], [], color="k", ls=net[k % len(net)], label=mh)
+                for k, mh in enumerate(mo_hinh)]
+    cu_giai.append(Line2D([], [], ls="none", marker="^", mfc="none", mec="k",
+                          label="cận dưới (có lần chạm trần)"))
+    fig.legend(handles=cu_giai, loc="lower center", ncol=len(cu_giai), fontsize=8)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    duong = ra / "h3_ket_qua_chinh_ti_so.png"
+    fig.savefig(duong, dpi=ch["dau_ra"]["dpi"])
+    plt.close(fig)
+    return duong
 
 
 def hinh_chi_phi(ch: dict, cp: pd.DataFrame, ra: Path) -> Path:
