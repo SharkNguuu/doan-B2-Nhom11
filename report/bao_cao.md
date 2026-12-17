@@ -49,6 +49,18 @@ Cả 30 lần đều đạt ngưỡng. Kết quả này ủng hộ D3.3 trên c�
 
 ## 3. Độ chính xác: sai số đo được và nguồn gốc
 
+| Nguồn | Cách đọc `nesterov_ba_nguon_sai_so.csv` trên cấu hình gốc |
+|---|---|
+| Nghiệm đối chứng | Chuẩn vô cùng của gradient trong từng hệ. Với tuyến tính, so thêm $\Vert\theta_{\rm lstsq}-\theta_{\rm trust}\Vert_2/\Vert\theta_{\rm lstsq}\Vert_2$ trên hệ gốc. |
+| Dừng tối ưu | $f(x_k)-f^*$ bằng `hut_cuoi` nhân với $f(x_0)-f^*$. Phân biệt lần đạt ngưỡng với lần chạm trần qua `hoi_tu`. |
+| Làm tròn | $\epsilon_{64}\kappa$ ước lượng độ nhạy tương đối. Khi đại lượng này gần ngưỡng dừng, cần kiểm tra độ chính xác của nghiệm trước khi quy sai lệch cho thuật toán. |
+
+Các số liệu GD và Nesterov ở mục 2, 3 và 6 lấy từ `results/kiem_tra_nesterov/`
+khi chạy `python scripts/run_all.py --config config.yaml --chi-nesterov`.
+Luồng đầy đủ ghi các bảng và hình cùng tên trực tiếp trong `results/`.
+
+### 3.1. Sai số nghiệm đối chứng
+
 Nhóm giải trên hệ z-score, điều chỉnh trọng số phạt theo từng cột, rồi đổi nghiệm
 về hệ gốc. Tuyến tính dùng `numpy.linalg.lstsq` trên hệ tăng cường. Logistic dùng
 `scipy.optimize.minimize` với `trust-exact`, gradient và Hessian giải tích.
@@ -61,12 +73,6 @@ trong trường hợp này. Trên hệ gốc, `grad_inf_theta_sao` trong `chi_ti
 đo lại $\|\nabla f(\theta^*)\|_\infty$. Phép đổi biến làm thay đổi chuẩn gradient,
 nên cần báo riêng số đo này khi đối chiếu dự đoán D3.4.
 
-| Nguồn | Cách đọc `nesterov_ba_nguon_sai_so.csv` trên cấu hình gốc |
-|---|---|
-| Nghiệm đối chứng | Chuẩn vô cùng của gradient trong từng hệ. Với tuyến tính, so thêm $\|\theta_{\rm lstsq}-\theta_{\rm trust}\|_2/\|\theta_{\rm lstsq}\|_2$ trên hệ gốc. |
-| Tối ưu | $f(x_k)-f^*$ bằng `hut_cuoi` nhân với $f(x_0)-f^*$. Phân biệt lần đạt ngưỡng với lần chạm trần qua `hoi_tu`. |
-| Làm tròn | $\epsilon_{64}\kappa$ ước lượng độ nhạy tương đối. Khi đại lượng này gần ngưỡng dừng, cần kiểm tra độ chính xác của nghiệm trước khi quy sai lệch cho thuật toán. |
-
 **Đối chiếu D3.4.** Đếm mỗi cặp cấu hình và hạt một lần trong
 `chi_tiet_luoi.csv`, mỗi mô hình có 55 nghiệm. Trên hệ gốc, chuẩn gradient
 nằm trong khoảng $6{,}59\times10^{-16}$ đến $2{,}67\times10^{-12}$ với
@@ -77,21 +83,20 @@ thêm thành phần bằng trung bình cột nhân với gradient theo hệ số
 Vì vậy lệch tâm lớn có thể khuếch đại sai số đo được.
 
 Riêng trên cấu hình gốc, sai khác tương đối lớn nhất giữa hai nghiệm tuyến
-tính là $1{,}69\times10^{-15}$. Giá trị $\epsilon_{64}\kappa$ lớn nhất trên
-hai mô hình là $3{,}23\times10^{-12}$, nhỏ hơn nhiều so với ngưỡng dừng
-$10^{-6}$. Đây là chỉ báo độ nhạy, không phải cận chặt của độ hụt tối ưu.
+tính là $1{,}69\times10^{-15}$.
 
-Các số liệu GD và Nesterov ở mục 2, 3 và 6 lấy từ `results/kiem_tra_nesterov/`
-khi chạy `python scripts/run_all.py --config config.yaml --chi-nesterov`.
-Luồng đầy đủ ghi các bảng và hình cùng tên trực tiếp trong `results/`.
+### 3.2. Sai số dừng tối ưu
+
+### 3.3. Sai số làm tròn
+
+Nhóm dùng tích $\epsilon_{64}\kappa$ để ước lượng độ nhạy với sai số làm tròn,
+trong đó $\epsilon_{64}$ là epsilon máy của `float64` và $\kappa$ là số điều
+kiện của Hessian tại nghiệm đối chứng. Trên **cấu hình gốc**, giá trị lớn nhất
+qua hai mô hình, ba trạng thái và năm hạt là $3{,}23\times10^{-12}$, nhỏ hơn
+nhiều so với ngưỡng dừng $10^{-6}$. Chỉ báo này không cho cận chặt của độ hụt
+tối ưu.
 
 ## 4. Độ phức tạp và chi phí
-
-Sau khởi tạo, mỗi vòng Nesterov gọi `f_va_grad(y_k)` và thêm `f(x_{k+1})`
-cho bộ dừng. GD dùng ngay giá trị hàm trong `f_va_grad(x_{k+1})`. Vì thế Nesterov
-đánh giá trên dữ liệu hai lần mỗi vòng, GD một lần. Lần tính riêng giá trị hàm
-không cần nhân chuyển vị để tính gradient nên chi phí mỗi vòng không nhất thiết
-gấp đôi. Các cột `so_lan_grad`, `so_lan_f` và `thoi_gian_s` cho phép kiểm tra riêng.
 
 ## 5. Ưu điểm và nhược điểm
 
