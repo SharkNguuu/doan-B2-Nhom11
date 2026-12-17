@@ -94,9 +94,35 @@ tính từ cấu hình gốc:
 
 Tổng cộng 11 cấu hình khác nhau × 2 mô hình × 3 trạng thái × 4 thuật toán × 5 hạt giống.
 
-[THÔNG VIẾT: vì sao chọn cấu hình gốc r = 100 chứ không phải r = 1? Hệ quả: κ_thô của các họ
-tương quan, thưa, lệch tâm đã có sẵn phần ~10⁴ do thang đo. Điều này giúp gì và gây khó gì khi
-đọc kết quả (ví dụ GD ở dữ liệu thô chạm trần ở gần hết các họ)?]
+**Vì sao cấu hình gốc là r = 100.** Ở r = 1, thang đo không lệch nên chuẩn hoá gần như không cải
+thiện κ. So `tho` với `zscore` trên họ thưa khi đó chỉ cho thấy chuẩn hoá chẳng được lợi gì: không
+có lợi ích về điều kiện hoá để đặt lên bàn cân với cái giá "mất độ thưa do trừ trung bình". Câu
+hỏi "mất độ thưa có đáng không" vì thế không trả lời được, vì đáp án hiển nhiên là không nên
+chuẩn hoá.
+
+Gốc r = 100 gần với dữ liệu thật hơn: các cột khác đơn vị (đếm từ, số tiền, cờ 0/1), thường kèm
+thưa. Ở đó chuẩn hoá có lợi thật vì giảm phần κ do thang đo, nhưng cũng có cái giá thật. Với họ
+thưa, trừ trung bình làm ma trận đặc lại. Với họ tương quan, chuẩn hoá không sửa được phần κ do
+tương quan gây ra. Có cả lợi lẫn hại thì câu hỏi "có nên chuẩn hoá" mới có ý nghĩa.
+
+Mặt trái của lựa chọn này là hiện tượng chạm trần. GD ở dữ liệu thô chạm trần 10 000 vòng ở mọi
+cấu hình có r ≥ 100, tức 9/11 cấu hình. Số vòng quan sát được khi đó bị kiểm duyệt phải: giá trị
+ghi nhận bằng mức trần, không phải số vòng thật. Hệ quả:
+
+1. Ở các cấu hình đó, GD ở dữ liệu thô đều ra cùng một con số là mức trần. Mọi khác biệt do
+   tương quan, thưa hay lệch tâm bị che mất, nên không tách được tác động riêng của từng yếu tố
+   lên GD ở dữ liệu thô.
+2. Tỉ số thô/zscore thực chất là trần/zscore: chỉ là cận dưới, và phụ thuộc vào mức trần ta tự
+   chọn. Khoảng tin cậy tính như bình thường (kể cả bootstrap) sẽ lệch và hẹp giả tạo vì các giá
+   trị dồn về trần.
+
+Có ba cách xử lý: nâng trần; dùng phương pháp cho dữ liệu kiểm duyệt (Kaplan–Meier, Tobit); hoặc
+đổi thước đo, chẳng hạn đo khoảng cách f − f* tại trần thay cho số vòng.
+
+<!-- CẦN CẬP NHẬT khi nhóm chốt (PR #8): cách nhóm thực sự dùng. Hiện dự kiến: loại cặp chạm
+     trần khỏi khoảng tin cậy, đếm riêng (so_cap_cham_tran) và báo cận dưới trần/zscore. Không
+     được viết là đã dùng Kaplan–Meier/Tobit nếu không làm. -->
+
 
 **Đặc tính đo lại trên mẫu thật** (không tin con số danh nghĩa, hạt giống khám phá):
 
