@@ -22,9 +22,19 @@ với hai mô hình:
 
 Hệ số chặn b không bị phạt. Phạt L2 luôn tính trên **hệ số gốc** w, ở mọi trạng thái chuẩn hoá.
 
-[THÔNG VIẾT: vì sao phạt phải tính trên hệ số gốc chứ không phải trên hệ số sau chuẩn hoá?
-Gợi ý: nếu phạt ‖v‖² ở hệ zscore thì nghiệm có còn là cùng một mô hình ở ba trạng thái không?
-Khi đó so số vòng giữa các trạng thái có còn công bằng không?]
+**Vì sao phạt trên hệ số gốc.** Nếu ở trạng thái zscore ta phạt thẳng hệ số mới v, thì vì
+vⱼ = σⱼwⱼ nên (λ/2)‖v‖² = (λ/2)Σⱼ σⱼ²wⱼ²: mỗi wⱼ thực chất chịu hệ số phạt λσⱼ². Với r = 1000,
+cột có σⱼ = 1000 bị phạt nặng hơn cột có σⱼ = 1 tới 10⁶ lần. Tại cùng một θ gốc, hai trạng thái
+cho cùng dự đoán nên phần mất mát như nhau, nhưng phần phạt khác nhau. Vì vậy hai hàm mục tiêu
+không bằng nhau và θ* cũng khác. Chúng chỉ trùng khi mọi σⱼ = 1 hoặc λ = 0. Phần dịch tâm μ thì
+không gây khác biệt, vì hệ số chặn (không bị phạt) hấp thụ nó.
+
+Khi nghiệm, f* và độ cong của số hạng phạt đều đổi, chênh lệch số vòng giữa các trạng thái trộn
+hai thứ: hiệu ứng điều kiện hoá của chuẩn hoá (thứ ta muốn đo) và hiệu ứng của việc chuyển sang
+một bài toán khác do đổi số hạng phạt. Để chỉ đo tác động của chuẩn hoá, ta giữ phạt trên w ở mọi
+trạng thái, tức ở zscore phạt (λ/2)Σⱼ(vⱼ/σⱼ)². Khi đó mọi trạng thái có cùng θ* và f*, chỉ khác
+cách tham số hoá. Cách làm thông thường "`StandardScaler` rồi `Ridge`" phạt v, tức là chọn một mô
+hình khác. Cách đó không sai, nhưng không dùng được cho phép so sánh của đề tài này.
 
 ### 1.2. Ba trạng thái chuẩn hoá
 
