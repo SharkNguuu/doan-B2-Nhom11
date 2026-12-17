@@ -8,6 +8,9 @@ voi du doan D2.1-D2.4 trong report/du_doan.md va lam so lieu nhap cho muc 1, 3.
 Dau ra (thu muc dau_ra.thu_muc_kham_pha hoac results_kham_pha/):
     kappa_gd.csv          mot dong / (cau hinh, mo hinh, trang thai)
     do_doc_log_log.csv    do doc log(so vong) theo log(kappa), chi cac lan hoi tu
+                          (bo cac lan cham tran => do doc la uoc luong tren mien kappa vua)
+    dac_tinh_do_duoc.csv  dac tinh danh nghia va do lai tren mau that (muc 1)
+    sai_so_doi_chung.csv  ||grad||_inf tai nghiem doi chung, he goc (muc 1, 3)
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ import pandas as pd  # noqa: E402
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC / "src"))
 
-from b2.cau_hinh import cau_hinh_goc, doc_cau_hinh, liet_ke_cau_hinh, thuoc_ho  # noqa: E402
+from b2.cau_hinh import CAC_DAC_TINH, cau_hinh_goc, doc_cau_hinh, liet_ke_cau_hinh, thuoc_ho  # noqa: E402
 from b2.do_dac import chay_mot_lan  # noqa: E402
 from b2.thi_nghiem import chuan_bi  # noqa: E402
 
@@ -49,6 +52,7 @@ def chay(ch: dict) -> pd.DataFrame:
                                   {"L": p.L, "mu": p.mu})
                 dong.append({"ma_cau_hinh": c.ma, "ho": ",".join(ho), **c.__dict__, **dac_tinh,
                              "mo_hinh": mo_hinh, "trang_thai": tt, "kappa": p.kappa,
+                             "grad_inf_theta_sao": p.grad_inf_theta_sao,
                              "L_tren_mu": p.L / p.mu, "so_vong_gd": kq.so_vong,
                              "hoi_tu": kq.hoi_tu, "hut_cuoi": kq.hut_cuoi,
                              "du_bao_kappa_ln": p.kappa * np.log(1.0 / nguong)})
@@ -82,12 +86,22 @@ def main() -> int:
     df.to_csv(ra / "kappa_gd.csv", index=False)
     dd = do_doc(df)
     dd.to_csv(ra / "do_doc_log_log.csv", index=False)
+    cot_dac_tinh = ["ma_cau_hinh", "ho", *CAC_DAC_TINH,
+                    "ti_le_thang_do_do", "tuong_quan_do", "do_thua_do", "lech_tam_do", "so_cot_hang"]
+    dac_tinh = df[cot_dac_tinh].drop_duplicates("ma_cau_hinh")
+    dac_tinh.to_csv(ra / "dac_tinh_do_duoc.csv", index=False)
+    doi_chung = df.pivot_table(index="ma_cau_hinh", columns="mo_hinh",
+                               values="grad_inf_theta_sao", aggfunc="first", sort=False)
+    doi_chung.to_csv(ra / "sai_so_doi_chung.csv")
 
     with pd.option_context("display.width", 200, "display.max_rows", 200,
                            "display.float_format", "{:.3g}".format):
         print(df.pivot_table(index=["ho", "ma_cau_hinh", "mo_hinh"], columns="trang_thai",
                              values=["kappa", "so_vong_gd"], sort=False))
         print(dd)
+        print(dac_tinh.drop(columns="ho").to_string(index=False))
+        print("grad_inf tai theta* (he goc):")
+        print(doi_chung)
     print(f"Xong sau {time.perf_counter() - t0:.0f}s -> {ra}")
     return 0
 
