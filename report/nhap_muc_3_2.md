@@ -72,3 +72,39 @@ nhỏ, nên độ cong giảm. Số liệu khớp với điều này: L/λ_max(H
 chạy nhanh ở đầu rồi chậm dần khi tới gần nghiệm. κ tại θ* chỉ mô tả giai đoạn cuối, và vì là tỉ
 số L(θ*)/μ(θ*) nên nó không thấy được độ lệch giữa L dùng để chọn bước và độ cong thật. Để so
 sánh logistic với tuyến tính, nên báo μ(θ*)/L_dùng hoặc λᵢ(θ*)/L_dùng thay cho κ.
+
+**Lượt chạm trần: nhãn che mất khoảng cách tới đích.** Hai lượt cùng bị ghi "chạm trần" có thể ở
+hai tình huống hoàn toàn khác nhau:
+
+- `co_gian`, lệch tâm 1 (tuyến tính): độ hụt cuối 1,2·10⁻⁶, gần như xong. Với κ ≈ 2,9·10³, ngoại
+  suy cho thấy chỉ cần thêm khoảng (κ/2)·ln(1,2) ≈ 260 vòng.
+- GD ở dữ liệu thô, r = 1000: độ hụt cuối 0,31, mới đi được một quãng ngắn và còn cần hàng triệu
+  vòng (xem dưới).
+
+So "sai số GD với L-BFGS" bằng `hut_cuoi` là đặt một nghiệm đã hội tụ cạnh một nghiệm bị cắt ngang
+vì hết vòng. Con số của GD khi đó phản ánh mức trần nhóm tự chọn, không phải độ chính xác GD đạt
+được; đổi trần thì chênh lệch cũng đổi theo. Muốn so công bằng có hai cách: cùng ngưỡng (số vòng
+để đạt 10⁻⁶) hoặc cùng ngân sách (độ hụt sau cùng số vòng hay cùng thời gian), và phải nói rõ
+đang dùng cách nào.
+
+**Ngoại suy số vòng còn cần.** Ở giai đoạn tiệm cận, số vòng còn cần xấp xỉ
+ln(hụt hiện tại/10⁻⁶) / (−2·ln(1 − μ/L)) ≈ (κ/2)·ln(hụt/10⁻⁶). Cách này dựa trên ba giả định:
+hàm gần bậc hai (Hessian gần như không đổi); đã vào giai đoạn tiệm cận (đường log(hụt) đã thẳng
+và hướng chậm nhất chi phối); bước cố định, μ/L không đổi. Không nên tin ngoại suy khi đường
+log(hụt) còn cong (các hướng nhanh vẫn đang co); với logistic, vì μ giảm dần khi tới gần θ* nên độ
+dốc ngày càng thoải và ngoại suy cho kết quả quá lạc quan; khi dùng line search hoặc bước thích
+nghi; hoặc khi đã chạm sàn sai số số học.
+
+Áp vào GD ở r = 1000 (κ ≈ 10⁶): (10⁶/2)·ln(0,31/10⁻⁶) ≈ 5·10⁵ × 12,6 ≈ 6·10⁶ vòng. Lượt này cũng
+chưa vào giai đoạn tiệm cận: theo tốc độ tiệm cận, 10⁴ vòng chỉ giảm độ hụt khoảng e^(−0,02),
+tức khoảng 2 %. Vậy mức giảm 3 lần quan sát được là của các hướng nhanh. Lấy độ dốc hiện tại của
+đường cong để ngoại suy sẽ đánh giá thấp số vòng còn cần, nên ở đây phải dùng κ. Lượt `co_gian`
+lệch tâm 1 thì ngược lại: đường log(hụt) ở cuối đã thẳng và chỉ còn một đoạn ngắn, nên ngoại suy
+đáng tin.
+
+**Cách trình bày.** Nhóm báo cả hai đại lượng, vì mỗi đại lượng trả lời một câu hỏi riêng: cận
+dưới "≥ 10 000" cho biết lượt đó bị cắt bởi trần, còn `hut_cuoi` cho biết nó trượt sát ngưỡng hay
+còn rất xa. Trong bảng ghi dạng "≥ 10 000 (hụt 0,31)"; nếu có số vòng ngoại suy thì ghi rõ là ước
+lượng kèm các giả định trên. Không lấy trung bình lẫn giá trị bị kiểm duyệt với giá trị thật. Tỉ
+số thô/zscore có dính lượt chạm trần được ghi là cận dưới "≥ X lần" (cột `ti_so_vong_can_duoi`
+trong bảng khoảng tin cậy).
