@@ -4,6 +4,127 @@
 
 ## 1. Bài toán, dữ liệu và sự thật đối chứng
 
+<!-- Phụ trách: Thông. KHUNG: phần công thức và bảng đã điền từ code và config; các chỗ
+     [THÔNG VIẾT] là phần Thông tự viết bằng lời của mình (có câu hỏi gợi ý).
+     Số trong bảng hiện lấy từ results_kham_pha/ (script khám phá, 1 hạt giống). Khi run_all
+     chạy được phải thay bằng số trong results/ (quy định: mọi con số tìm được trong results/). -->
+
+### 1.1. Bài toán
+
+Cho dữ liệu X ∈ ℝ^(n×d) (n = 2000 mẫu, d = 50 đặc trưng) và nhãn y, ta cực tiểu
+
+f(w, b) = (1/n) Σᵢ ℓ(xᵢᵀw + b, yᵢ) + (λ/2)‖w‖²,  λ = 10⁻⁴,
+
+với hai mô hình:
+
+- hồi quy tuyến tính: ℓ(z, y) = ½(z − y)²;
+- hồi quy logistic: ℓ(z, y) = log(1 + eᶻ) − y·z, với y ∈ {0, 1}.
+
+Hệ số chặn b không bị phạt. Phạt L2 luôn tính trên **hệ số gốc** w, ở mọi trạng thái chuẩn hoá.
+
+[THÔNG VIẾT: vì sao phạt phải tính trên hệ số gốc chứ không phải trên hệ số sau chuẩn hoá?
+Gợi ý: nếu phạt ‖v‖² ở hệ zscore thì nghiệm có còn là cùng một mô hình ở ba trạng thái không?
+Khi đó so số vòng giữa các trạng thái có còn công bằng không?]
+
+### 1.2. Ba trạng thái chuẩn hoá
+
+| Trạng thái | Biến đổi | Đổi hệ số | Giữ độ thưa? |
+| --- | --- | --- | --- |
+| `tho` | x' = x | v = w, c = b | có |
+| `zscore` | x' = (x − μ)/σ | v = σ ⊙ w, c = b + μᵀw | không |
+| `co_gian` | x' = x/σ | v = σ ⊙ w, c = b | có |
+
+Đây chỉ là đổi biến: tại mỗi θ gốc, f ở ba trạng thái bằng nhau (test
+`test_f_bat_bien_qua_chuan_hoa`). Trong hệ của trạng thái, phạt có trọng số 1/σⱼ² để vẫn
+bằng (λ/2)‖w‖². Ba trạng thái có **cùng nghiệm** θ*; chỉ hình học của bài toán (Hessian, κ)
+thay đổi.
+
+### 1.3. Dữ liệu tổng hợp
+
+Mỗi cột sinh theo xⱼ = σⱼ(Zⱼ + m), sau đó nhân với mặt nạ thưa:
+
+- **tương quan đều**: Zⱼ = √ρ·g + √(1 − ρ)·eⱼ, với g chung cho mọi cột và g, eⱼ ~ N(0, 1)
+  độc lập, nên corr(Zⱼ, Zₖ) = ρ;
+- **thang đo**: σⱼ trải đều trên thang log từ 1 tới r;
+- **lệch tâm**: m cộng *trước* mặt nạ, nên số 0 của độ thưa là 0 thật;
+- **độ thưa**: mỗi phần tử bị đặt bằng 0 với xác suất s; lưu dạng CSR khi s > 0.
+
+Nhãn sinh từ X đã z-score: η = X_zscore·v + b, với v ~ N(0, I/d). Từ đó
+y_tuyến tính = η + 0,5·ε và y_logistic ~ Bernoulli(sigmoid(η)).
+
+[THÔNG VIẾT: vì sao nhãn sinh từ X *đã chuẩn hoá* chứ không phải từ X thô? Gợi ý: nếu sinh từ
+X thô với cùng v, khi r tăng thì cột nào quyết định nhãn? Lúc đó ta đang đo tác động của chuẩn
+hoá hay của việc bài toán "dễ/khó" hơn?]
+
+**Lưới thí nghiệm.** Cấu hình gốc là r = 100, ρ = 0, s = 0, m = 0. Mỗi họ đổi đúng một đặc
+tính từ cấu hình gốc:
+
+| Họ | Các mức |
+| --- | --- |
+| thang đo r | 1, 10, 100, 1000 |
+| tương quan ρ | 0; 0,5; 0,9; 0,99 |
+| độ thưa s | 0; 0,9; 0,99 |
+| lệch tâm m (theo σ) | 0, 1, 10 |
+
+Tổng cộng 11 cấu hình khác nhau × 2 mô hình × 3 trạng thái × 4 thuật toán × 5 hạt giống.
+
+[THÔNG VIẾT: vì sao chọn cấu hình gốc r = 100 chứ không phải r = 1? Hệ quả: κ_thô của các họ
+tương quan, thưa, lệch tâm đã có sẵn phần ~10⁴ do thang đo. Điều này giúp gì và gây khó gì khi
+đọc kết quả (ví dụ GD ở dữ liệu thô chạm trần ở gần hết các họ)?]
+
+**Đặc tính đo lại trên mẫu thật** (không tin con số danh nghĩa, hạt giống khám phá):
+
+| Cấu hình | r đo | ρ đo | s đo | m đo |
+| --- | --- | --- | --- | --- |
+| r = 1 | 1,06 | 0,018 | 0 | 0,045 |
+| r = 10 | 9,99 | 0,018 | 0 | 0,050 |
+| r = 100 (gốc) | 96,0 | 0,018 | 0 | 0,065 |
+| r = 1000 | 966 | 0,019 | 0 | 0,052 |
+| ρ = 0,5 | 102 | 0,503 | 0 | 0,046 |
+| ρ = 0,9 | 101 | 0,896 | 0 | 0,059 |
+| ρ = 0,99 | 99,8 | 0,990 | 0 | 0,018 |
+| s = 0,9 | 94,8 | 0,017 | 0,899 | 0,049 |
+| s = 0,99 | 118 | 0,006 | 0,990 | 0,049 |
+| m = 1 | 101 | 0,018 | 0 | 1,08 |
+| m = 10 | 98,1 | 0,019 | 0 | 10,5 |
+
+(ρ đo là trung bình |hệ số tương quan| ngoài đường chéo; m đo là max |μⱼ|/σⱼ.)
+
+[THÔNG VIẾT: đặc tính đo có khớp danh nghĩa không? Giải thích hai chỗ lệch: (1) ρ đo ≈ 0,018
+khi ρ = 0, (gợi ý: với n = 2000, |hệ số tương quan mẫu| của hai cột độc lập cỡ bao nhiêu?);
+(2) r đo = 118 ở s = 0,99 (gợi ý: mỗi cột chỉ còn ~20 số khác 0).]
+
+### 1.4. Sự thật đối chứng
+
+Nghiệm θ* (`nghiem_doi_chung`, phần của Tuấn) được giải trong hệ zscore, nơi bài toán có điều
+kiện tốt, rồi đổi về hệ gốc:
+
+- tuyến tính: giải trực tiếp bằng bình phương tối thiểu trên ma trận ghép phạt (`lstsq`),
+  không lặp;
+- logistic: `scipy.optimize.minimize(method="trust-exact")` với Hessian chính xác; chấp nhận
+  khi ‖∇f(θ*)‖∞ ≤ 10⁻⁸ trong hệ zscore.
+
+Mọi thuật toán đo độ hụt tương đối (f(θₖ) − f*)/(f(θ₀) − f*) và dừng khi ≤ 10⁻⁶ hoặc sau
+10 000 vòng. Nếu f(θₖ) < f* quá 10⁻⁹ thì chương trình dừng với lỗi: đối chứng sai không được im
+lặng (test `test_bo_dung_bat_loi_f_sao_sai`).
+
+**Sai số của chính nghiệm đối chứng**, ‖∇f(θ*)‖∞ trên hệ gốc:
+
+| Cấu hình | tuyến tính | logistic |
+| --- | --- | --- |
+| r = 1 | 8·10⁻¹⁶ | 2·10⁻¹⁶ |
+| r = 10 | 3·10⁻¹⁵ | 2·10⁻⁹ |
+| r = 100 (gốc) | 1·10⁻¹³ | 1·10⁻¹³ |
+| r = 1000 | 4·10⁻¹³ | 6·10⁻⁸ |
+| ρ = 0,5 / 0,9 / 0,99 | 3·10⁻¹⁴ / 6·10⁻¹³ / 6·10⁻¹⁵ | 4·10⁻⁹ / 1·10⁻⁸ / 6·10⁻⁹ |
+| s = 0,9 / 0,99 | 1·10⁻¹⁴ / 2·10⁻¹⁴ | 4·10⁻⁹ / 5·10⁻¹⁵ |
+| m = 1 / 10 | 2·10⁻¹³ / 3·10⁻¹² | 2·10⁻¹¹ / 4·10⁻¹¹ |
+
+[THÔNG VIẾT: sai số này có đủ nhỏ để tin ngưỡng dừng 10⁻⁶ không? Gợi ý: gần cực tiểu,
+f(θ) − f* ≈ ½ gᵀH⁻¹g ≤ ‖g‖²/(2μ). Lấy g ~ 6·10⁻⁸ (trường hợp xấu nhất, logistic r = 1000) và μ
+tương ứng: độ hụt do đối chứng gây ra cỡ bao nhiêu, so với 10⁻⁶·(f(θ₀) − f*)? Vì sao logistic
+r = 1000 có gradient hệ gốc lớn hơn ngưỡng 10⁻⁸? (gợi ý: ∂f/∂w = σ ⊙ ∂f/∂v, σ tới ~1000).]
+
 ## 2. Các phương án số học được so sánh
 
 ## 3. Độ chính xác: sai số đo được và nguồn gốc
