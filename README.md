@@ -46,12 +46,12 @@ Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 
 ## Thời gian chạy đã đo
 
-<!-- TODO(Thắng): đo trên máy phòng thực hành, ghi số lần chạy và thời gian. Giới hạn 15 phút. -->
+Đo thực tế qua 2 lần chạy liên tiếp (1 luồng BLAS, Python 3.13.17, Windows; giới hạn đề: 15 phút cho `run_all.py`, 3 phút cho `pytest -q`):
 
 | Lệnh | Thời gian | Máy |
 |---|---|---|
-| `run_all.py --config config.yaml` | TODO | TODO |
-| `pytest -q` | TODO | TODO |
+| `python scripts/run_all.py --config config.yaml` | 483,0 s (~8,1 phút, lần 1) · 639,4 s (~10,7 phút, lần 2) | AMD Ryzen 5 7535HS (CPU, 1 luồng BLAS) |
+| `pytest -q` | 15,9 s (63 kiểm thử) | AMD Ryzen 5 7535HS (CPU) |
 
 ## Thư viện và phiên bản dùng cho phần thuật toán
 

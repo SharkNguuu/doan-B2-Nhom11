@@ -1,8 +1,11 @@
 """Kiem thu don vi cho phan cua Vu Van Thang: L-BFGS, do bo nho dinh, do doc log-log."""
 
+import importlib.util
+from pathlib import Path
 import tracemalloc
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from b2.bai_toan import tao_bai_toan_bac_hai
@@ -112,3 +115,74 @@ def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
     tep = hinh_chi_phi(ch, cp, tmp_path)
     assert tep == tmp_path / "h4_chi_phi_log_log.png"
     assert tep.is_file() and tep.stat().st_size > 0
+
+
+def _nap_run_all():
+    duong = Path(__file__).resolve().parents[1] / "scripts" / "run_all.py"
+    spec = importlib.util.spec_from_file_location("run_all_kiem_thu", duong)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_bang_ket_qua_du_7_cot_va_ghi_chu_khong_phu_thuoc_thoi_gian():
+    mod = _nap_run_all()
+    ch = doc_cau_hinh("config.yaml")
+    luoi = pd.DataFrame([
+        {
+            "ma_cau_hinh": "td=100|tq=0|th=0|lt=0",
+            "mo_hinh": "tuyen_tinh",
+            "trang_thai": "tho",
+            "thuat_toan": "lbfgs",
+            "hat_giong": 0,
+            "n": 2000,
+            "so_vong": 38,
+            "so_lan_grad": 42,
+            "thoi_gian_s": 0.015,
+            "bo_nho_byte": 16384,
+            "hut_cuoi": 4.2e-7,
+            "hoi_tu": True,
+        },
+        {
+            "ma_cau_hinh": "td=1000|tq=0|th=0|lt=0",
+            "mo_hinh": "logistic",
+            "trang_thai": "tho",
+            "thuat_toan": "gd",
+            "hat_giong": 1,
+            "n": 2000,
+            "so_vong": 10000,
+            "so_lan_grad": 10001,
+            "thoi_gian_s": 0.85,
+            "bo_nho_byte": None,
+            "hut_cuoi": 1.3e-2,
+            "hoi_tu": False,
+        },
+    ])
+    chi_phi = pd.DataFrame([
+        {
+            "ma_cau_hinh": "td=100|tq=0|th=0.99|lt=0",
+            "mo_hinh": "tuyen_tinh",
+            "trang_thai": "tho",
+            "thuat_toan": "lbfgs",
+            "n": 4000,
+            "nnz": 2000,
+            "so_vong": 50,
+            "so_lan_grad": 55,
+            "thoi_gian_s": 0.025,
+            "thoi_gian_moi_vong_s": 0.0005,
+        }
+    ])
+
+    kq1 = mod.bang_ket_qua(ch, luoi, chi_phi)
+    luoi2 = luoi.assign(thoi_gian_s=[9.99, 8.88], bo_nho_byte=[99999, None])
+    chi_phi2 = chi_phi.assign(thoi_gian_s=[7.77], thoi_gian_moi_vong_s=[0.1554])
+    kq2 = mod.bang_ket_qua(ch, luoi2, chi_phi2)
+
+    assert list(kq1.columns) == mod.COT_BAT_BUOC
+    assert len(kq1) == 3
+    assert "Vu Van Thang" in kq1.loc[0, "ghi_chu"]
+    assert "ket_thuc=hoi_tu" in kq1.loc[0, "ghi_chu"]
+    assert "Tran Ngoc Thong" in kq1.loc[1, "ghi_chu"]
+    assert "ket_thuc=cham_tran" in kq1.loc[1, "ghi_chu"]
+    cot_xac_dinh = [c for c in mod.COT_BAT_BUOC if c not in ("thoi_gian_s", "bo_nho_byte")]
+    pd.testing.assert_frame_equal(kq1[cot_xac_dinh], kq2[cot_xac_dinh])
