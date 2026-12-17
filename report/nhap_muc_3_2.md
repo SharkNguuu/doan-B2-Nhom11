@@ -108,3 +108,43 @@ còn rất xa. Trong bảng ghi dạng "≥ 10 000 (hụt 0,31)"; nếu có số
 lượng kèm các giả định trên. Không lấy trung bình lẫn giá trị bị kiểm duyệt với giá trị thật. Tỉ
 số thô/zscore có dính lượt chạm trần được ghi là cận dưới "≥ X lần" (cột `ti_so_vong_can_duoi`
 trong bảng khoảng tin cậy).
+
+**Độ dốc log–log của số vòng theo κ.** Hồi quy log(số vòng) theo log κ trên các lượt hội tụ cho độ
+dốc 1,05 (tuyến tính) và 1,02 (logistic). Con số "≈ 1" này nhiều khả năng là sự bù trừ tình cờ
+giữa hai hiệu ứng ngược chiều, không phải xác nhận trực tiếp luật số vòng ∝ κ.
+
+*Cụm κ nhỏ đẩy độ dốc lên.* Với κ nhỏ, số vòng ≈ ln(1/ε)/(−2·ln(1 − 1/κ)). Đặt
+g(κ) = −ln(1 − 1/κ); độ dốc cục bộ là 1/((κ − 1)·g(κ)):
+
+| κ | Độ dốc cục bộ |
+| --- | --- |
+| tiến về 1 | tăng không giới hạn |
+| 2 | 1/(1·0,693) ≈ 1,44 |
+| 3 | 1/(2·0,405) ≈ 1,23 |
+| rất lớn | tiến về 1 từ phía trên |
+
+Trong 20 điểm dùng để hồi quy của mỗi mô hình, 12–15 điểm nằm ở κ < 3, nên độ dốc chung bị kéo
+lên trên 1.
+
+*Vùng κ vừa kéo độ dốc xuống.* Chỉ lấy các điểm có κ ≥ 3, độ dốc còn 0,89 (tuyến tính, 5 điểm)
+và 1,03 (logistic, 8 điểm). Độ dốc dưới 1 ở vùng này khớp với các lý do ở trên: dừng theo f và
+sai số trải trên khối giữa phổ khiến số vòng tăng chậm hơn κ. Thí nghiệm hàm bậc hai của Tuấn, nơi
+κ được đặt trực tiếp từ 1 đến 1000 và không bị tương quan, độ thưa hay trần xen vào, cho độ dốc
+0,846 với GD, cùng chiều với nhận xét này.
+
+*Việc loại lượt chạm trần.* 13 lượt chạm trần bị loại đều có κ ≥ 2,9·10³, còn mọi lượt có κ ≤ 600
+đều hội tụ. Với một hạt giống mỗi cấu hình, việc loại bỏ vì thế gần như tương đương với cắt theo
+κ, nên nó ít làm chệch độ dốc. Cái giá là mất vùng κ lớn, nơi độ dốc lý thuyết tiến về 1. Nếu có
+nhiều hạt giống ở cùng một κ sát trần, việc chỉ giữ các lượt lọt dưới trần mới gây chệch xuống
+rõ rệt (cắt theo biến phụ thuộc).
+
+*Các điểm không độc lập.* Các cặp `zscore`/`co_gian` gần như trùng nhau (ví dụ ρ = 0,9: κ 601 và
+603, số vòng 2608 và 2606), và ở họ thang đo mọi điểm `zscore` chồng lên nhau tại κ ≈ 1,8. Chúng
+làm n tăng nhưng không giúp xác định độ dốc, nên số quan sát hiệu dụng ít hơn 20 nhiều và khoảng
+tin cậy OLS sẽ hẹp giả tạo.
+
+*Cách báo.* Nhóm gộp các điểm trùng thành một điểm cho mỗi cấu hình riêng biệt, nói rõ khoảng κ
+dùng để ước lượng, coi lượt chạm trần là dữ liệu kiểm duyệt (ghi "≥") thay vì âm thầm bỏ đi, và
+tính khoảng tin cậy bằng bootstrap theo cụm (theo cấu hình). Ngoài luật lũy thừa, có thể khớp
+thẳng mô hình số vòng ≈ c/g(κ), hoặc báo độ dốc cục bộ theo từng vùng κ. Kiểm tra sạch nhất cho
+quan hệ số vòng–κ là thí nghiệm hàm bậc hai với κ đặt trực tiếp.
