@@ -43,3 +43,32 @@ từng chỗ bi quan:
    so với 1/κ ≈ 0,55. Dùng tốc độ đúng thì cận còn khoảng 13,8/0,76 ≈ 18 vòng.
 2. Đo theo f thay vì tham số (bình phương hệ số co) giảm tiếp xuống khoảng 9 vòng.
 3. Sai số trải trên khối giữa phổ, không dồn hết vào hướng λ_min, đưa con số về khoảng 7 vòng.
+
+**Vì sao logistic cần nhiều vòng hơn tuyến tính dù κ gần bằng nhau.** Sau z-score, tuyến tính cần
+7 vòng còn logistic cần 11–17 vòng, dù κ chỉ 1,8–2,5 ở cả hai. κ chỉ so độ cong giữa các hướng,
+còn thứ quyết định tốc độ là λᵢ/L, tức độ cong thật so với L dùng để chọn bước. Ở logistic, L bị
+chọn quá lớn so với độ cong thật.
+
+Nhóm lấy L từ cận p(1 − p) ≤ 1/4. Với |η| ≈ 1 thì p ≈ 0,73 và p(1 − p) ≈ 0,20; lấy trung bình
+trên các mẫu có |η| phân tán quanh 1 thì thường được khoảng 0,17–0,21. So với cận 1/4, L lớn hơn
+độ cong thật khoảng 1,2–1,5 lần, nên bước 1/L ngắn hơn cần thiết khoảng 20–35 %. Đo trực tiếp
+trên dữ liệu khám phá, L/λ_max(H(θ*)) bằng 1,23–1,45 ở hầu hết cấu hình (cao nhất 2,08 ở
+ρ = 0,99). Tuyến tính không gặp vấn đề này: Hessian là XᵀX/n cố định và L là chính xác.
+
+Mọi tỉ số λᵢ/L vì vậy bị nhân với khoảng 0,8, kể cả ở hướng nhanh, và hướng nhanh không còn bị
+triệt tiêu gần hết sau một vòng:
+
+| | Hệ số co của eᵢ (tuyến tính → logistic) | Số vòng để f giảm 10⁶ lần (tuyến tính → logistic) |
+| --- | --- | --- |
+| Khối giữa phổ | 0,25 → khoảng 0,4 | khoảng 5 → khoảng 7–8 |
+| Hướng xấu nhất | 0,47 → khoảng 0,58 | khoảng 9 → khoảng 13 |
+
+Khối giữa phổ co chậm hơn, và 11–17 vòng của logistic khớp với cách tính này.
+
+Hessian logistic còn đổi theo θ. Gần θ₀ (θ₀ nhỏ nên η ≈ 0, p ≈ 0,5) ta có p(1 − p) ≈ 1/4, đúng
+bằng cận: độ cong lớn nhất và bước 1/L vừa khít. Càng tới gần θ*, |η| càng lớn, p(1 − p) càng
+nhỏ, nên độ cong giảm. Số liệu khớp với điều này: L/λ_max(H(θ₀)) chỉ 1,06–1,15, và μ tại θ₀ lớn
+hơn μ tại θ* ở cả 11 cấu hình (cũng như ở cả 5 hạt giống trong thí nghiệm của Tuấn). Hệ quả là GD
+chạy nhanh ở đầu rồi chậm dần khi tới gần nghiệm. κ tại θ* chỉ mô tả giai đoạn cuối, và vì là tỉ
+số L(θ*)/μ(θ*) nên nó không thấy được độ lệch giữa L dùng để chọn bước và độ cong thật. Để so
+sánh logistic với tuyến tính, nên báo μ(θ*)/L_dùng hoặc λᵢ(θ*)/L_dùng thay cho κ.
