@@ -190,10 +190,31 @@ lặng (test `test_bo_dung_bat_loi_f_sao_sai`).
 | s = 0,9 / 0,99 | 1·10⁻¹⁴ / 2·10⁻¹⁴ | 4·10⁻⁹ / 5·10⁻¹⁵ |
 | m = 1 / 10 | 2·10⁻¹³ / 3·10⁻¹² | 2·10⁻¹¹ / 4·10⁻¹¹ |
 
-[THÔNG VIẾT: sai số này có đủ nhỏ để tin ngưỡng dừng 10⁻⁶ không? Gợi ý: gần cực tiểu,
-f(θ) − f* ≈ ½ gᵀH⁻¹g ≤ ‖g‖²/(2μ). Lấy g ~ 6·10⁻⁸ (trường hợp xấu nhất, logistic r = 1000) và μ
-tương ứng: độ hụt do đối chứng gây ra cỡ bao nhiêu, so với 10⁻⁶·(f(θ₀) − f*)? Vì sao logistic
-r = 1000 có gradient hệ gốc lớn hơn ngưỡng 10⁻⁸? (gợi ý: ∂f/∂w = σ ⊙ ∂f/∂v, σ tới ~1000).]
+**Sai số này đủ nhỏ để tin ngưỡng dừng.** Gần cực tiểu, f(θ) − f* ≈ ½gᵀH⁻¹g ≤ ‖g‖₂²/(2μ). Vì f*
+là cùng một số ở mọi trạng thái, ta tính trong hệ zscore, nơi nghiệm được kiểm tra với
+‖g‖∞ ≤ 10⁻⁸, tức ‖g‖₂ ≤ √51·10⁻⁸ ≈ 7·10⁻⁸. Trị riêng nhỏ nhất μ của Hessian trong hệ zscore đo
+được từ 1,2·10⁻³ đến 0,7. Trong hệ này phần phạt chỉ còn λ/σⱼ², nên μ đến từ phần dữ liệu chứ
+không từ λ.
+
+- Trường hợp xấu nhất (logistic, ρ = 0,99, μ = 1,24·10⁻³): sai lệch của f* tối đa
+  (7·10⁻⁸)²/(2·1,24·10⁻³) ≈ 2·10⁻¹², so với ngưỡng dừng tuyệt đối 10⁻⁶·(f(θ₀) − f*) ≈ 8·10⁻⁸.
+  Biên an toàn khoảng 4–5 bậc.
+- Logistic r = 1000 (μ = 0,12): sai lệch tối đa khoảng 2·10⁻¹⁴, so với ngưỡng 1,7·10⁻⁷, tức
+  khoảng 7 bậc.
+
+Sai lệch của f* đối chứng vì thế không làm thay đổi vòng dừng của thuật toán nào.
+
+Gradient trên hệ gốc của logistic r = 1000 (≈ 6·10⁻⁸) lớn hơn ngưỡng 10⁻⁸ không có nghĩa là
+nghiệm sai. Theo quy tắc chuỗi, ∂f/∂wⱼ = σⱼ·∂f/∂vⱼ. Các cột có σⱼ lớn (tới khoảng 1000) khuếch
+đại thành phần gradient tương ứng, nên cùng một nghiệm có ‖∇_v f‖ ≲ 10⁻⁸ nhưng ‖∇_w f‖ ≈ 6·10⁻⁸.
+Đó vẫn là cùng một điểm θ với cùng giá trị f; chỉ chuẩn của gradient phụ thuộc hệ tọa độ vì nó đổi
+theo phép co giãn trục. Vì vậy nhóm báo sai số bằng đại lượng bất biến theo hệ tọa độ: độ hụt
+f(θ) − f* hoặc dạng tương đối (f(θ) − f*)/(f(θ₀) − f*). Đại lượng này bất biến vì hàm phạt được
+định nghĩa thống nhất trên w (mục 1.1). Nếu muốn một thước đo dựa trên gradient thì dùng Newton
+decrement √(gᵀH⁻¹g), vốn bất biến dưới mọi phép biến đổi tuyến tính của tham số.
+
+<!-- Số μ và f(θ₀) − f* lấy từ chuan_bi, hạt giống khám phá; khi có results/ thì thay. -->
+
 
 ## 2. Các phương án số học được so sánh
 
