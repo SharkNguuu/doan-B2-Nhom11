@@ -62,9 +62,25 @@ Mỗi cột sinh theo xⱼ = σⱼ(Zⱼ + m), sau đó nhân với mặt nạ th
 Nhãn sinh từ X đã z-score: η = X_zscore·v + b, với v ~ N(0, I/d). Từ đó
 y_tuyến tính = η + 0,5·ε và y_logistic ~ Bernoulli(sigmoid(η)).
 
-[THÔNG VIẾT: vì sao nhãn sinh từ X *đã chuẩn hoá* chứ không phải từ X thô? Gợi ý: nếu sinh từ
-X thô với cùng v, khi r tăng thì cột nào quyết định nhãn? Lúc đó ta đang đo tác động của chuẩn
-hoá hay của việc bài toán "dễ/khó" hơn?]
+**Vì sao nhãn sinh từ X đã chuẩn hoá.** Nếu sinh từ X thô, đóng góp của cột j vào η là xⱼvⱼ,
+có độ lệch chuẩn σⱼ|vⱼ|. Với cùng vⱼ, cột có σⱼ = 1000 đóng góp lớn gấp 1000 lần về độ lệch
+chuẩn, tức gấp 10⁶ lần về phương sai. Khi đó Var(η) = Σⱼσⱼ²vⱼ² bị các cột có σ lớn chi phối và
+lên cỡ 10⁶ (độ lệch chuẩn của η cỡ 1000), trong khi với X đã chuẩn hoá thì Var(η) ≈ ‖v‖² ≈ 1.
+
+Với logistic, η lớn như vậy làm nhãn gần như tất định và dữ liệu gần như tách được tuyến tính.
+Nếu tách được hoàn toàn mà không có phạt thì logistic không có nghiệm hữu hạn: θ* chạy ra vô cùng.
+Có phạt L2 thì θ* hữu hạn, nhưng độ lớn của nó do λ quyết định chứ không phản ánh v thật. Về tối
+ưu, sigmoid bão hoà nên gradient và Hessian gần bằng 0. Mặt mất mát vì vậy rất phẳng và điều kiện
+xấu: hội tụ chậm vì bài toán gần như tách được, chứ không phải vì thang đo.
+
+Như vậy, nếu sinh nhãn từ X thô thì khi r tăng có hai thứ cùng thay đổi:
+
+1. thang đo và độ điều kiện của đặc trưng, là thứ ta muốn nghiên cứu;
+2. bản thân bài toán học: phân phối của η, tỉ lệ tín hiệu trên nhiễu, mức tách được của dữ liệu,
+   và kéo theo θ*, f*.
+
+Sinh nhãn từ X đã chuẩn hoá giữ cố định thứ hai: phân phối của η và độ khó thống kê giống nhau ở
+mọi r. Khi r tăng, chỉ còn thang đo của X thay đổi, nên chênh lệch số vòng có thể quy cho thang đo.
 
 **Lưới thí nghiệm.** Cấu hình gốc là r = 100, ρ = 0, s = 0, m = 0. Mỗi họ đổi đúng một đặc
 tính từ cấu hình gốc:
