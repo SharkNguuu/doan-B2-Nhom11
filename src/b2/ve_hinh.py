@@ -161,5 +161,38 @@ def hinh_chi_phi(ch: dict, cp: pd.DataFrame, ra: Path) -> Path:
 def hinh_hoi_tu(ch: dict, lich_su: dict, ra: Path) -> Path:
     """h5_duong_hoi_tu.png: do hut tuong doi theo vong lap (hat giong 0) o mot cau hinh kho.
     lich_su: dict khoa (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) -> list do hut."""
-    # TODO(Tuan): cai dat.
-    raise NotImplementedError("TODO(Tuan): hinh_hoi_tu")
+    # Chọn mức tương quan cao nhất trong lưới. Bản thử nhanh chỉ quét thang đo và độ thưa.
+    ho = ch["du_lieu"]["ho_du_lieu"]
+    goc = cau_hinh_goc(ch)
+    kho = goc.thay("tuong_quan", max(ho["tuong_quan"])) if ho.get("tuong_quan") else goc
+    ma = kho.ma
+    if not any(k[0] == ma for k in lich_su):
+        raise ValueError(f"Thiếu lịch sử hội tụ cho {ma}")
+    mo_hinh = ch["bai_toan"]["mo_hinh"]
+    trang_thai = ch["bai_toan"]["trang_thai"]
+    nguong = ch["thuat_toan"]["dung"]["nguong_hut_tuong_doi"]
+    fig, axes = plt.subplots(len(mo_hinh), len(trang_thai), squeeze=False, sharey=True,
+                             figsize=(4.3 * len(trang_thai), 3.2 * len(mo_hinh) + 0.9))
+    nhan = {"tho": "Thô", "zscore": "Z-score", "co_gian": "Chỉ co giãn"}
+    ten_mh = {"tuyen_tinh": "Tuyến tính", "logistic": "Logistic"}
+    for i, mh in enumerate(mo_hinh):
+        for j, tt in enumerate(trang_thai):
+            ax = axes[i, j]
+            for ten in ch["thuat_toan"]["danh_sach"]:
+                hut = np.asarray(lich_su[ma, mh, tt, ten], dtype=float)
+                # Giá trị bằng 0 hoặc âm do làm tròn không biểu diễn được trên trục log.
+                ax.semilogy(np.arange(hut.size), np.maximum(hut, np.finfo(float).eps),
+                            color=MAU.get(ten), label=ten, alpha=0.9)
+            ax.axhline(nguong, ls="--", color="0.35", lw=1, label=f"Ngưỡng {nguong:g}")
+            ax.set_title(f"{ten_mh[mh]} · {nhan[tt]}")
+            ax.set_xlabel("Vòng lặp k")
+            if j == 0:
+                ax.set_ylabel("Độ hụt tương đối (log)")
+            ax.grid(alpha=0.2)
+    fig.suptitle(f"Hội tụ trên cấu hình {ma} · hạt đánh giá 0", fontsize=11)
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=5, fontsize=8)
+    fig.tight_layout(rect=(0, 0.06, 1, 0.99))
+    duong = ra / "h5_duong_hoi_tu.png"
+    fig.savefig(duong, dpi=ch["dau_ra"]["dpi"])
+    plt.close(fig)
+    return duong

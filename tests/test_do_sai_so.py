@@ -7,7 +7,27 @@ import numpy as np
 import pytest
 
 from b2 import LoiDoDac
+from b2.thong_ke import khoang_tin_cay_log_ti_so
 from b2.thuat_toan import BoDung, nesterov
+
+
+def test_khoang_tin_cay_tinh_tay():
+    """Ba tỉ số 1, 2, 4 cho trung bình và độ lệch chuẩn mẫu cùng bằng ln(2)."""
+    try:
+        kq = khoang_tin_cay_log_ti_so(np.array([3., 4., 20.]), np.array([3., 2., 5.]), muc=0.95)
+    except NotImplementedError as loi:
+        if str(loi) != "TODO(Thien): khoang_tin_cay_log_ti_so":
+            raise
+        pytest.skip("Chờ hàm khoảng tin cậy từ PR #8")
+
+    # Bảng Student, 2 bậc tự do, phân vị 0.975. Sai số chuẩn = ln(2)/√3.
+    tb = np.log(2.)
+    nua_rong = 4.30265272975 * tb / np.sqrt(3.)
+    assert kq == pytest.approx({
+        "k": 3, "tb_log": tb, "duoi_log": tb - nua_rong, "tren_log": tb + nua_rong,
+        "ti_so": 2., "ti_so_duoi": np.exp(tb - nua_rong), "ti_so_tren": np.exp(tb + nua_rong),
+    })
+
 
 def test_do_hut_tuong_doi_tinh_tay():
     """Khung chung (da cai): bo dung tinh dung do hut tuong doi."""
