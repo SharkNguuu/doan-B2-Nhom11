@@ -68,6 +68,8 @@ def main() -> int:
 
     ktc = thi_nghiem.tinh_khoang_tin_cay(ch, luoi)
     ktc.to_csv(ra / "khoang_tin_cay.csv", index=False)
+    ktc_cg = thi_nghiem.tinh_khoang_tin_cay(ch, luoi, tu="co_gian", mau="zscore")
+    ktc_cg.to_csv(ra / "khoang_tin_cay_co_gian.csv", index=False)
 
     chi_phi, do_doc = thi_nghiem.chay_chi_phi(ch)
     chi_phi.to_csv(ra / "chi_phi.csv", index=False)
