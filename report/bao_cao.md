@@ -217,46 +217,67 @@ decrement √(gᵀH⁻¹g), vốn bất biến dưới mọi phép biến đổi
 
 ## 2. Các phương án số học được so sánh
 
-### Gia tốc Nesterov (Đồng Thanh Tuấn)
+Bốn thuật toán trong `src/b2/thuat_toan.py` dùng cùng điểm đầu sau khi quy về
+hệ gốc và cùng bộ dừng `BoDung` (mục 1.4). Nhóm tự cài GD, Nesterov và Adam
+bằng NumPy 2.5.3. L-BFGS dùng SciPy 1.18.1. Gọi $g_k=\nabla f(\theta_k)$.
 
-Nhóm tự cài Nesterov trong `src/b2/thuat_toan.py`. Đặt $x_{-1}=x_0$ và giữ hệ số
-động lượng cố định trong từng lần chạy. Mỗi bước ngoại suy theo chuyển động trước
-rồi dùng gradient tại điểm nhìn trước để hiệu chỉnh hướng đi.
+### 2.1. Hạ gradient (GD) — Trần Ngọc Thông
+
+GD cập nhật $\theta_{k+1}=\theta_k-g_k/L$. Với hồi quy tuyến tính, $L$ và $\mu$
+là trị riêng lớn nhất và nhỏ nhất của Hessian, kể cả phần phạt. Theo hướng có
+trị riêng $\lambda_i$, mỗi bước nhân sai số tham số với $1-\lambda_i/L$.
+Khi $\kappa=L/\mu$ lớn, hướng ít cong nhất chỉ giảm một phần $1/\kappa$ mỗi
+vòng. Với logistic, nhóm dùng $p_i(1-p_i)\leq 1/4$ để tính cận trên toàn cục $L$.
+
+### 2.2. Gia tốc Nesterov — Đồng Thanh Tuấn
+
+Đặt $\theta_{-1}=\theta_0$. Nesterov ngoại suy theo bước vừa đi rồi tính
+gradient tại điểm nhìn trước $y_k$.
 
 $$
 \beta=\frac{1-\sqrt{\mu/L}}{1+\sqrt{\mu/L}},\qquad
-y_k=x_k+\beta(x_k-x_{k-1}),\qquad
-x_{k+1}=y_k-\frac{1}{L}\nabla f(y_k).
+y_k=\theta_k+\beta(\theta_k-\theta_{k-1}),\qquad
+\theta_{k+1}=y_k-\frac{\nabla f(y_k)}{L}.
 $$
 
-Với hồi quy tuyến tính, Hessian cố định, $L$ và $\mu$ là hai trị riêng lớn nhất
-và nhỏ nhất. Khi $\kappa=L/\mu$ lớn, bước $1/L$ khiến GD tiến chậm theo hướng
-ít cong nhất. Động lượng tích luỹ dịch chuyển trên hướng này. Với cùng độ hụt
-tương đối đích $\varepsilon$, cận số vòng giảm từ $O(\kappa\log(1/\varepsilon))$
-xuống $O(\sqrt{\kappa}\log(1/\varepsilon))$. Thí nghiệm bậc hai tách ảnh hưởng
-của phổ Hessian khỏi việc sinh dữ liệu (`nesterov_quet_kappa.csv`).
+Trên hàm bậc hai, động lượng tích luỹ dịch chuyển theo hướng chậm. Theo hướng
+$\mu$, phương trình đặc trưng có nghiệm kép $1-1/\sqrt{\kappa}$. Cận số vòng
+để đạt độ hụt tương đối $\varepsilon$ giảm từ $O(\kappa\log(1/\varepsilon))$
+của GD xuống $O(\sqrt{\kappa}\log(1/\varepsilon))$.
 
-Với logistic, $p_i(1-p_i)\leq 1/4$ cho cận trên toàn cục $L$. Nhóm lấy
-$\mu=\lambda_{\min}(H(\theta^*))$. Khi xác suất gần 0 hoặc 1, trọng số cong có
-thể tiến về 0 và hệ số chặn không chịu phạt L2. Vì vậy $\mu$ chỉ mô tả lân cận
-nghiệm. Cận số vòng trên không được bảo đảm dọc toàn bộ quỹ đạo. Đặc biệt,
-$L/\mu$ dùng để tính động lượng có thể lớn hơn $\kappa(H(\theta^*))$ đo tại nghiệm.
-Nhóm so sánh với $\lambda_{\min}(H(\theta_0))$ trên cùng hạt, điểm đầu và $L$.
+Trên hàm bậc hai ($d=50$, hạt 20262) với $\kappa=10,30,100,1000$,
+Nesterov lần lượt cần 18, 29, 56, 135 vòng, GD cần 48,
+119, 401, 2295 vòng. Độ dốc log–log tương ứng theo $\sqrt{\kappa}$ và
+$\kappa$ là 0,882 và 0,846 (`nesterov_quet_kappa.csv`). Tại $\kappa=100$,
+độ dốc log độ hụt là −0,207, gần $2\log(1-1/\sqrt{\kappa})$ vì độ hụt
+phụ thuộc bậc hai vào sai số tham số.
 
-**Kiểm tra trên hàm bậc hai.** Với $d=50$, hạt 20262 và $\kappa$ lần lượt
-1, 10, 30, 100, 1000, Nesterov cần 1, 18, 29, 56, 135 vòng, còn GD cần
-1, 48, 119, 401, 2295 vòng. Bỏ trường hợp cả hai giải xong sau một bước,
-độ dốc log–log của số vòng theo $\sqrt{\kappa}$ với Nesterov là 0,882 và
-theo $\kappa$ với GD là 0,846. Tại $\kappa=100$, độ dốc log độ hụt theo
-vòng là −0,207, gần $2\log(1-1/\sqrt{\kappa})$ (−0,211). Độ hụt là hàm
-bậc hai của sai lệch tham số nên có thể giảm nhanh hơn cận lý thuyết.
-
-**Thử hai cách chọn $\mu$ cho logistic.** Trên cấu hình gốc (tỉ lệ thang đo
-100, các đặc tính khác bằng 0), $\mu$ tại điểm đầu lớn hơn tại nghiệm ở cả
-5 hạt trong từng hệ. Dùng $\mu$ tại nghiệm giảm trung vị số vòng từ 1301
-xuống 939 trên dữ liệu thô và từ 12 xuống 8 khi chỉ co giãn hoặc z-score.
-Cả 30 lần đều đạt ngưỡng. Kết quả này ủng hộ D3.3 trên cấu hình đã thử
+Với logistic, $\mu=\lambda_{\min}(H(\theta^*))$ chỉ phản ánh độ cong gần
+nghiệm. Trọng số $p_i(1-p_i)$ có thể tiến về 0 và hệ số chặn không chịu
+phạt. Vì thế $L/\mu$ có thể lớn hơn $\kappa(H(\theta^*))$ và cận số vòng
+chưa được bảo đảm trên toàn quỹ đạo. Ở cấu hình gốc, $\mu$ tại nghiệm nhỏ
+hơn tại điểm đầu trên cả 5 hạt trong từng hệ. Dùng giá trị tại nghiệm giảm
+trung vị số vòng từ 1301 xuống 939 trên dữ liệu thô và từ 12 xuống 8 ở cả
+hai cách chuẩn hoá. Cả 30 lần đều đạt ngưỡng, phù hợp với dự đoán D3.3
 (`nesterov_anh_huong_mu.csv`).
+
+### 2.3. Adam — Lương Trọng Thiên
+
+Adam lấy trung bình trượt của gradient toàn bộ mẫu và bình phương từng thành
+phần với hệ số 0,9 và 0,999. Sau hiệu chỉnh độ chệch do khởi tạo bằng 0,
+bước cập nhật là $-\alpha\hat m_k/(\sqrt{\hat v_k}+10^{-8})$ theo từng
+toạ độ. Cách này bù chênh lệch thang đo nhưng không khử tương quan giữa các cột.
+Với từng cấu hình, mô hình và trạng thái, nhóm thử $\alpha$ bằng 0,001, 0,01,
+0,1 và 1 trên hạt riêng 999. Chọn bước hội tụ ít vòng nhất. Nếu tất cả đều
+chạm trần, chọn bước có độ hụt cuối nhỏ nhất.
+
+### 2.4. L-BFGS — Vũ Văn Thắng
+
+Nhóm gọi `scipy.optimize.minimize(method="L-BFGS-B", jac=True)` với biến
+không ràng buộc. Thuật toán lưu tối đa 10 cặp thay đổi tham số và gradient
+để xấp xỉ tác dụng của nghịch đảo Hessian lên gradient. Tìm kiếm dọc hướng
+có thể tốn nhiều lần tính gradient cho một bước. Nhóm đặt `ftol=gtol=0` và
+gọi bộ dừng chung qua `callback` sau mỗi bước được chấp nhận.
 
 ## 3. Độ chính xác: sai số đo được và nguồn gốc
 
