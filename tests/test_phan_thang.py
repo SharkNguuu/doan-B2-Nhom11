@@ -101,16 +101,25 @@ def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
 
     cot_cp = {
         "ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "n", "nnz",
-        "so_vong", "so_lan_grad", "thoi_gian_s", "thoi_gian_moi_vong_s",
+        "so_vong", "so_lan_grad", "thoi_gian_s", "thoi_gian_moi_vong_s", "thoi_gian_moi_grad_s",
     }
     assert cot_cp <= set(cp.columns)
-    assert {"ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "do_doc", "sai_so_chuan", "r2"} <= set(dd.columns)
+    cot_dd = {
+        "ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan",
+        "do_doc", "sai_so_chuan", "r2",
+        "do_doc_moi_grad", "sai_so_chuan_moi_grad", "r2_moi_grad",
+    }
+    assert cot_dd <= set(dd.columns)
     # Co ca cau hinh goc (day) va cau hinh thua nhat (0.9)
     assert cp["ma_cau_hinh"].nunique() == 2
     assert np.all(cp["so_vong"] > 0)
+    assert np.all(cp["so_lan_grad"] > 0)
     assert np.all(np.isfinite(cp["thoi_gian_moi_vong_s"]))
+    assert np.all(np.isfinite(cp["thoi_gian_moi_grad_s"]))
     assert np.allclose(cp["thoi_gian_moi_vong_s"], cp["thoi_gian_s"] / cp["so_vong"])
+    assert np.allclose(cp["thoi_gian_moi_grad_s"], cp["thoi_gian_s"] / cp["so_lan_grad"])
     assert np.all(np.isfinite(dd["do_doc"]))
+    assert np.all(np.isfinite(dd["do_doc_moi_grad"]))
 
     tep = hinh_chi_phi(ch, cp, tmp_path)
     assert tep == tmp_path / "h4_chi_phi_log_log.png"

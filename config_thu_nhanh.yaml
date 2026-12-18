@@ -70,6 +70,7 @@ do_dac:
     - 2000
     so_vong_co_dinh: 50
     so_lan_lap: 3
+    so_lan_lap_lbfgs: 5
   khoang_tin_cay:
     muc: 0.95
   do_phu:

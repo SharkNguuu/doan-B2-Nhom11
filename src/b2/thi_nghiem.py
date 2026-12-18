@@ -187,8 +187,9 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     Tra ve (bang_chi_phi, bang_do_doc).
       bang_chi_phi: moi dong mot (cau hinh, mo hinh, trang thai, thuat toan, n), co cot
         ma_cau_hinh, mo_hinh, trang_thai, thuat_toan, n, nnz, so_vong, so_lan_grad,
-        thoi_gian_s, thoi_gian_moi_vong_s
-      bang_do_doc: moi dong mot (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) kem do_doc.
+        thoi_gian_s, thoi_gian_moi_vong_s, thoi_gian_moi_grad_s
+      bang_do_doc: moi dong mot (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) kem do_doc
+        (theo vong) va do_doc_moi_grad (theo lan tinh gradient).
     Goi y: chay so vong co dinh voi BoDung che do chi dem (f_sao=None); lap vai lan, lay
     trung vi; do ca cau hinh goc va cau hinh thua nhat (thi nghiem nghich).
     """
@@ -196,6 +197,7 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     kich_co_n = [int(n) for n in cp_ch["kich_co_n"]]
     so_vong_cd = int(cp_ch["so_vong_co_dinh"])
     so_lan_lap = int(cp_ch["so_lan_lap"])
+    so_lan_lap_lbfgs = int(cp_ch.get("so_lan_lap_lbfgs", so_lan_lap))
     ds_tt = ch["thuat_toan"]["danh_sach"]
     lr_adam = float(ch["thuat_toan"]["adam"]["luoi_buoc_hoc"][0]) if "adam" in ds_tt else None
 
@@ -215,14 +217,16 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
                 for tt, p in pb.items():
                     for ten in ds_tt:
                         ts = _tham_so(ch, ten, p, lr_adam if ten == "adam" else None)
+                        lan_lap = so_lan_lap_lbfgs if ten == "lbfgs" else so_lan_lap
                         cac_kq = [
                             chay_mot_lan(ten, p.bt, p.theta0, None, 0.0, so_vong_cd, 0.0, ts)
-                            for _ in range(so_lan_lap)
+                            for _ in range(lan_lap)
                         ]
                         sv = int(cac_kq[0].so_vong)
                         sl_grad = int(cac_kq[0].so_lan_grad)
                         tg = float(np.median([k.thoi_gian_s for k in cac_kq]))
                         tg_moi_vong = tg / sv if sv > 0 else float("nan")
+                        tg_moi_grad = tg / sl_grad if sl_grad > 0 else float("nan")
                         dong_cp.append({
                             "ma_cau_hinh": c.ma,
                             "mo_hinh": mo_hinh,
@@ -234,6 +238,7 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
                             "so_lan_grad": sl_grad,
                             "thoi_gian_s": tg,
                             "thoi_gian_moi_vong_s": tg_moi_vong,
+                            "thoi_gian_moi_grad_s": tg_moi_grad,
                         })
 
     bang_chi_phi = pd.DataFrame(dong_cp)
@@ -241,9 +246,14 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     khoa_nhom = ["ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan"]
     for (ma, mh, tt, ten), g in bang_chi_phi.groupby(khoa_nhom, sort=False):
         g_sx = g.sort_values("n")
+        n_arr = g_sx["n"].to_numpy(dtype=float)
         hq = do_doc_log_log(
-            g_sx["n"].to_numpy(dtype=float),
+            n_arr,
             g_sx["thoi_gian_moi_vong_s"].to_numpy(dtype=float),
+        )
+        hq_grad = do_doc_log_log(
+            n_arr,
+            g_sx["thoi_gian_moi_grad_s"].to_numpy(dtype=float),
         )
         dong_dd.append({
             "ma_cau_hinh": ma,
@@ -251,6 +261,9 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
             "trang_thai": tt,
             "thuat_toan": ten,
             **hq,
+            "do_doc_moi_grad": hq_grad["do_doc"],
+            "sai_so_chuan_moi_grad": hq_grad["sai_so_chuan"],
+            "r2_moi_grad": hq_grad["r2"],
         })
     bang_do_doc = pd.DataFrame(dong_dd)
     return bang_chi_phi, bang_do_doc
