@@ -50,8 +50,8 @@ Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 
 | Lệnh | Thời gian | Máy |
 |---|---|---|
-| `python scripts/run_all.py --config config.yaml` | 483,0 s (~8,1 phút, lần 1) · 639,4 s (~10,7 phút, lần 2) | AMD Ryzen 5 7535HS (CPU, 1 luồng BLAS) |
-| `pytest -q` | 15,9 s (63 kiểm thử) | AMD Ryzen 5 7535HS (CPU) |
+| `python scripts/run_all.py --config config.yaml` | 509,2 s (~8,5 phút, bản đầy đủ gồm mở rộng thưa `n = 20k, 80k`) | AMD Ryzen 5 7535HS (CPU, 1 luồng BLAS) |
+| `pytest -q` | 10,7 s (63 kiểm thử) | AMD Ryzen 5 7535HS (CPU) |
 
 ## Thư viện và phiên bản dùng cho phần thuật toán
 
