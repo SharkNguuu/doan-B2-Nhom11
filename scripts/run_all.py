@@ -64,6 +64,7 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
 
     if chi_phi is not None and not chi_phi.empty:
         for r in chi_phi.itertuples(index=False):
+            che_do = "chi_dem_mo_rong" if bool(getattr(r, "la_mo_rong", False)) else "chi_dem"
             dong.append({
                 "phuong_an": r.thuat_toan,
                 "bai_toan": f"chi_phi/{r.mo_hinh}/{r.ma_cau_hinh}/{r.trang_thai}",
@@ -73,7 +74,7 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
                 "bo_nho_byte": None,
                 "ghi_chu": (
                     f"so_vong={int(r.so_vong)}, so_lan_grad={int(r.so_lan_grad)}, "
-                    f"nnz={int(r.nnz)}, che_do=chi_dem, hat_giong=chi_phi_0, "
+                    f"nnz={int(r.nnz)}, che_do={che_do}, hat_giong=chi_phi_0, "
                     f"phu_trach={phu_trach[r.thuat_toan]}"
                 ),
             })

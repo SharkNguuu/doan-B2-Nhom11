@@ -71,6 +71,12 @@ do_dac:
     so_vong_co_dinh: 50
     so_lan_lap: 3
     so_lan_lap_lbfgs: 5
+    mo_rong_thua:
+      kich_co_n:
+      - 4000
+      so_vong_co_dinh: 20
+      so_lan_lap: 2
+      so_lan_lap_lbfgs: 2
   khoang_tin_cay:
     muc: 0.95
   do_phu:

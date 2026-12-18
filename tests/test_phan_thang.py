@@ -95,13 +95,20 @@ def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
         "kich_co_n": [100, 200, 400, 800],
         "so_vong_co_dinh": 15,
         "so_lan_lap": 2,
+        "so_lan_lap_lbfgs": 3,
+        "mo_rong_thua": {
+            "kich_co_n": [1600],
+            "so_vong_co_dinh": 10,
+            "so_lan_lap": 2,
+        },
     }
 
     cp, dd = chay_chi_phi(ch)
 
     cot_cp = {
         "ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "n", "nnz",
-        "so_vong", "so_lan_grad", "thoi_gian_s", "thoi_gian_moi_vong_s", "thoi_gian_moi_grad_s",
+        "so_vong", "so_lan_grad", "thoi_gian_s", "thoi_gian_moi_vong_s",
+        "thoi_gian_moi_grad_s", "la_mo_rong",
     }
     assert cot_cp <= set(cp.columns)
     cot_dd = {
@@ -110,8 +117,27 @@ def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
         "do_doc_moi_grad", "sai_so_chuan_moi_grad", "r2_moi_grad",
     }
     assert cot_dd <= set(dd.columns)
-    # Co ca cau hinh goc (day) va cau hinh thua nhat (0.9)
+    # Co ca cau hinh goc (day) va cau hinh thua nhat (0.9); mo_rong_thua chi chay tren cau hinh thua.
     assert cp["ma_cau_hinh"].nunique() == 2
+    mr = cp[cp["la_mo_rong"]]
+    assert not mr.empty
+    assert set(mr["n"]) == {1600}
+    assert mr["ma_cau_hinh"].nunique() == 1
+    assert "th=0.9" in mr["ma_cau_hinh"].iloc[0]
+    # Kiem tra cac diem la_mo_rong KHONG duoc dua vao hoi quy do doc.
+    for _, hang in dd.iterrows():
+        nhom_goc = cp[
+            (~cp["la_mo_rong"])
+            & (cp["ma_cau_hinh"] == hang["ma_cau_hinh"])
+            & (cp["mo_hinh"] == hang["mo_hinh"])
+            & (cp["trang_thai"] == hang["trang_thai"])
+            & (cp["thuat_toan"] == hang["thuat_toan"])
+        ].sort_values("n")
+        hq_goc = do_doc_log_log(
+            nhom_goc["n"].to_numpy(float),
+            nhom_goc["thoi_gian_moi_vong_s"].to_numpy(float),
+        )
+        assert hang["do_doc"] == pytest.approx(hq_goc["do_doc"], rel=1e-12)
     assert np.all(cp["so_vong"] > 0)
     assert np.all(cp["so_lan_grad"] > 0)
     assert np.all(np.isfinite(cp["thoi_gian_moi_vong_s"]))
