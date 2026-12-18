@@ -480,23 +480,52 @@ tối ưu.
 
 ## 6. Bảng quyết định và thí nghiệm nghịch
 
-Khi chọn giữa GD và Nesterov, so thời gian của các lần cùng đạt ngưỡng trên
-cùng hạt. Nesterov phải tiết kiệm đủ số vòng để bù lần tính hàm bổ sung mỗi
-vòng. Với dữ liệu thưa, cần tính cả ảnh hưởng của việc z-score làm ma trận
-trở nên dày trong cả hai lần đánh giá, còn phép chỉ co giãn giữ được cấu trúc CSR.
+> **Số liệu chạy thử** từ PR #15 (`99251da`). Sau khi gộp PR, nhóm sẽ
+> chạy lại trên `main` để chốt số liệu.
 
-**So sánh riêng GD và Nesterov trên hồi quy tuyến tính.** Bảng dùng trung vị
-5 hạt trong `chi_tiet_luoi.csv`, giữ tỉ lệ thang đo 100. Trần là 10 000 vòng.
+### 6.1. Chọn thuật toán theo đặc tính đo được
 
-| Trường hợp | Lựa chọn | Căn cứ |
+Bảng xét hồi quy tuyến tính ($n=2\,000$, $d=50$). Mỗi dòng thay một đặc tính
+của cấu hình gốc. Đặc tính đo trên dữ liệu thô và số vòng đều lấy trung vị
+5 hạt. Số vòng ít hơn chưa chắc nhanh hơn vì Nesterov tính thêm giá trị
+hàm và L-BFGS có thể thử nhiều bước trong một vòng.
+
+| Đặc tính và yêu cầu | Nên chọn | Bằng chứng trên cùng 5 hạt |
 |---|---|---|
-| Tương quan 0, z-score | GD nếu ưu tiên cách đơn giản | Nesterov cần 5 vòng so với 7 của GD nhưng mất 1,17 ms so với 1,12 ms. |
-| Tương quan 0,5, z-score | Nesterov | 55 vòng so với 371 của GD, thời gian giảm từ 36,92 xuống 9,45 ms. |
-| Tương quan 0,99, z-score | Nesterov | Đạt ngưỡng sau 426 vòng ở trung vị. GD chạm trần cả 5 hạt. |
-| Lệch tâm 10 | Z-score trước Nesterov | Trung vị 5 vòng. Dữ liệu thô và chỉ co giãn đều chạm trần cả 5 hạt. |
+| Tỉ lệ thang đo 1,07, ưu tiên cách đơn giản | GD trên dữ liệu thô | GD cần 7 vòng cả trước và sau z-score. |
+| Tương quan tuyệt đối trung bình 0,497, muốn tránh lưu lịch sử như L-BFGS | Nesterov sau z-score | 55 vòng so với 371 của GD và 131 của Adam. |
+| Tương quan tuyệt đối trung bình 0,990 | L-BFGS sau z-score | 7 vòng với 12 lần tính gradient. Nesterov cần 426 vòng, Adam 2 354, GD chạm trần cả 5 hạt. |
+| 99,01% phần tử bằng 0, phải giữ nguyên dữ liệu thô | Adam với $\alpha=0{,}1$ | 136 vòng so với 326 của L-BFGS và 761 của Nesterov. GD chạm trần cả 5 hạt. |
+| Dữ liệu dày, độ lệch tâm đo được 10,30 | Z-score trước khi tối ưu | **Mặc định chỉ co giãn là sai.** Nesterov chạm trần cả 5 hạt, còn sau z-score chỉ cần 5 vòng. |
 
-Dòng đầu là phản ví dụ cho việc chọn thuật toán chỉ theo số vòng. Chênh lệch
-thời gian rất nhỏ và phụ thuộc máy, chưa đủ để kết luận GD luôn nhanh hơn.
+Ở độ thưa 99,01%, nếu chỉ cần giữ các số 0 (dạng CSR), Nesterov sau co giãn
+cần 6 vòng, bằng khi dùng z-score. Trái dự đoán D6.2, ở cỡ này Adam đạt
+ngưỡng nhanh hơn với z-score trên cả 5 hạt. Thời gian trung vị là 7,49 ms
+với z-score và 9,26 ms với dữ liệu thô, chưa tính tiền xử lý.
+
+### 6.2. Thí nghiệm nghịch — Khi nào chỉ co giãn không đủ?
+
+Giữ tỉ lệ thang đo 100, tương quan và độ thưa bằng 0. So sánh từng cặp trên
+cùng mẫu và điểm đầu trong hệ gốc. Với tuyến tính, khi tăng lệch tâm $m$ từ
+0 lên 1, số hạt GD đạt ngưỡng nếu chỉ co giãn giảm từ 5 xuống 1.
+Ở $m=10$, trừ tâm giúp cả bốn thuật toán đạt ngưỡng trên cả hai mô hình.
+
+| Mô hình và phép biến đổi | $\kappa$ | GD | Nesterov | Adam | L-BFGS |
+|---|---:|---:|---:|---:|---:|
+| Tuyến tính, chỉ co giãn | $2{,}44\times10^7$ | Trần | Trần | Trần | 18 |
+| Tuyến tính, z-score | 1,84 | 7 | 5 | 123 | 4 |
+| Logistic, chỉ co giãn | $2{,}49\times10^7$ | Trần | Trần | Trần | 86 |
+| Logistic, z-score | 2,42 | 16 | 7 | 122 | 5 |
+
+“Trần” nghĩa là cả 5 hạt chưa đạt độ hụt tương đối $10^{-6}$ sau 10 000
+vòng. Các ô số vòng ghi trung vị khi cả 5 hạt đạt ngưỡng. Ở $m=10$, các cột
+vẫn gần song song với cột hệ số chặn sau khi co giãn. Trừ tâm đưa tích vô
+hướng của từng cột với cột chặn về 0. Ba mức $m\in\{0,1,10\}$ ủng hộ việc
+trừ tâm khi lệch nhiều, nhưng chưa đủ để xác nhận mốc $m=3$ ở D8.2.
+
+Để tái lập, chạy `python scripts/run_all.py --config config.yaml`. Trong
+`results/chi_tiet_luoi.csv`, ghép theo `hat_giong` (0–4) và kiểm tra `hoi_tu`
+trước khi lấy trung vị `so_vong` theo cấu hình, mô hình, trạng thái và thuật toán.
 
 ## 7. Định lượng bất định
 
