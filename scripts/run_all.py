@@ -30,7 +30,7 @@ from b2.cau_hinh import doc_cau_hinh  # noqa: E402
 COT_BAT_BUOC = ["phuong_an", "bai_toan", "kich_co", "sai_so", "thoi_gian_s", "bo_nho_byte", "ghi_chu"]
 
 
-def bang_ket_qua(ch: dict, luoi, chi_phi) -> "pd.DataFrame":  # noqa: F821
+def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
     """Gop moi lan do vao mot bang co DUNG bay cot bat buoc (de muc 5.3), theo thu tu COT_BAT_BUOC.
 
     luoi: bang tu chay_luoi_chinh; chi_phi: bang tu chay_chi_phi.
@@ -41,8 +41,45 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> "pd.DataFrame":  # noqa: F821
       (lay tu ch["thuat_toan"]["nguoi_phu_trach"]).
     ghi_chu khong duoc chua gia tri thoi gian (de hai lan chay cho cung ket qua).
     """
-    # TODO(Thang): cai dat.
-    raise NotImplementedError("TODO(Thang): bang_ket_qua")
+    phu_trach = ch["thuat_toan"]["nguoi_phu_trach"]
+    dong = []
+
+    if luoi is not None and not luoi.empty:
+        for r in luoi.itertuples(index=False):
+            ket_thuc = "hoi_tu" if bool(r.hoi_tu) else "cham_tran"
+            bo_nho = None if pd.isna(r.bo_nho_byte) else int(r.bo_nho_byte)
+            dong.append({
+                "phuong_an": r.thuat_toan,
+                "bai_toan": f"luoi/{r.mo_hinh}/{r.ma_cau_hinh}/{r.trang_thai}",
+                "kich_co": int(r.n),
+                "sai_so": float(r.hut_cuoi),
+                "thoi_gian_s": float(r.thoi_gian_s),
+                "bo_nho_byte": bo_nho,
+                "ghi_chu": (
+                    f"so_vong={int(r.so_vong)}, so_lan_grad={int(r.so_lan_grad)}, "
+                    f"ket_thuc={ket_thuc}, hat_giong={int(r.hat_giong)}, "
+                    f"phu_trach={phu_trach[r.thuat_toan]}"
+                ),
+            })
+
+    if chi_phi is not None and not chi_phi.empty:
+        for r in chi_phi.itertuples(index=False):
+            che_do = "chi_dem_mo_rong" if bool(getattr(r, "la_mo_rong", False)) else "chi_dem"
+            dong.append({
+                "phuong_an": r.thuat_toan,
+                "bai_toan": f"chi_phi/{r.mo_hinh}/{r.ma_cau_hinh}/{r.trang_thai}",
+                "kich_co": int(r.n),
+                "sai_so": None,
+                "thoi_gian_s": float(r.thoi_gian_s),
+                "bo_nho_byte": None,
+                "ghi_chu": (
+                    f"so_vong={int(r.so_vong)}, so_lan_grad={int(r.so_lan_grad)}, "
+                    f"nnz={int(r.nnz)}, che_do={che_do}, hat_giong=chi_phi_0, "
+                    f"phu_trach={phu_trach[r.thuat_toan]}"
+                ),
+            })
+
+    return pd.DataFrame(dong, columns=COT_BAT_BUOC)
 
 
 def main() -> int:

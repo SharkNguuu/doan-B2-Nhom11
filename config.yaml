@@ -64,6 +64,12 @@ do_dac:
     kich_co_n: [1000, 2000, 4000, 8000]
     so_vong_co_dinh: 200      # chay dung so vong nay de do thoi gian moi vong
     so_lan_lap: 3             # lay trung vi thoi gian
+    so_lan_lap_lbfgs: 15      # L-BFGS dung som o zscore/co_gian nen lap nhieu hon de giam nhieu
+    mo_rong_thua:             # do them n lon cho cau hinh thua nhat (khong dua vao hoi quy do doc)
+      kich_co_n: [20000, 80000]
+      so_vong_co_dinh: 50
+      so_lan_lap: 3
+      so_lan_lap_lbfgs: 5
   khoang_tin_cay:
     muc: 0.95
   do_phu:

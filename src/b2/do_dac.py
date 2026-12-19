@@ -7,6 +7,7 @@ PHU TRACH: chay_mot_lan -> KHUNG CHUNG (da cai) · do_bo_nho_dinh -> Thang
 from __future__ import annotations
 
 import time
+import tracemalloc
 from dataclasses import dataclass
 
 import numpy as np
@@ -47,8 +48,26 @@ def do_bo_nho_dinh(ten: str, bt: BaiToan, theta0: np.ndarray, so_vong: int,
     Do trong mot lan chay RIENG (cong cu do bo nho lam cham chuong trinh, khong duoc
     lam sai thoi gian cua lan do chinh).
     """
-    # TODO(Thang): cai dat (goi y: tracemalloc, BoDung(None, 0.0, so_vong)).
-    raise NotImplementedError("TODO(Thang): do_bo_nho_dinh")
+    if so_vong < 0:
+        raise ValueError("so_vong phai >= 0")
+    dang_theo_doi = tracemalloc.is_tracing()
+    dem_cu = (bt.so_lan_f, bt.so_lan_grad)
+    bo_dung = BoDung(None, 0.0, int(so_vong))
+    if dang_theo_doi:
+        nen, _ = tracemalloc.get_traced_memory()
+        tracemalloc.reset_peak()
+    else:
+        nen = 0
+        tracemalloc.start()
+    try:
+        with np.errstate(over="ignore", invalid="ignore"):
+            THUAT_TOAN[ten](bt, theta0, bo_dung, **tham_so)
+        _, dinh = tracemalloc.get_traced_memory()
+    finally:
+        if not dang_theo_doi:
+            tracemalloc.stop()
+        bt.so_lan_f, bt.so_lan_grad = dem_cu
+    return int(max(0, dinh - nen))
 
 
 def do_buoc_hoc_adam(bt: BaiToan, theta0: np.ndarray, f_sao: float, luoi: list[float],

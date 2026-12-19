@@ -16,7 +16,7 @@ from .bai_toan import BaiToan, PhepChuanHoa, nghiem_doi_chung, tao_bai_toan
 from .cau_hinh import CauHinhDuLieu, cau_hinh_goc, liet_ke_cau_hinh, sinh_rng
 from .do_dac import chay_mot_lan, do_bo_nho_dinh, do_buoc_hoc_adam
 from .sinh_du_lieu import do_dac_tinh, sinh_du_lieu
-from .thong_ke import khoang_tin_cay_log_ti_so
+from .thong_ke import do_doc_log_log, khoang_tin_cay_log_ti_so
 
 log = logging.getLogger("b2")
 
@@ -187,13 +187,104 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     Tra ve (bang_chi_phi, bang_do_doc).
       bang_chi_phi: moi dong mot (cau hinh, mo hinh, trang thai, thuat toan, n), co cot
         ma_cau_hinh, mo_hinh, trang_thai, thuat_toan, n, nnz, so_vong, so_lan_grad,
-        thoi_gian_s, thoi_gian_moi_vong_s
-      bang_do_doc: moi dong mot (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) kem do_doc.
+        thoi_gian_s, thoi_gian_moi_vong_s, thoi_gian_moi_grad_s, la_mo_rong
+      bang_do_doc: moi dong mot (ma_cau_hinh, mo_hinh, trang_thai, thuat_toan) kem do_doc
+        (theo vong) va do_doc_moi_grad (theo lan tinh gradient), chi tinh tren kich_co_n goc
+        (la_mo_rong == False).
     Goi y: chay so vong co dinh voi BoDung che do chi dem (f_sao=None); lap vai lan, lay
     trung vi; do ca cau hinh goc va cau hinh thua nhat (thi nghiem nghich).
     """
-    # TODO(Thang): cai dat bang chuan_bi(..., n=n) va chay_mot_lan.
-    raise NotImplementedError("TODO(Thang): chay_chi_phi")
+    cp_ch = ch["do_dac"]["chi_phi"]
+    kich_co_n = [int(n) for n in cp_ch["kich_co_n"]]
+    so_vong_cd = int(cp_ch["so_vong_co_dinh"])
+    so_lan_lap = int(cp_ch["so_lan_lap"])
+    so_lan_lap_lbfgs = int(cp_ch.get("so_lan_lap_lbfgs", so_lan_lap))
+    ds_tt = ch["thuat_toan"]["danh_sach"]
+    lr_adam = float(ch["thuat_toan"]["adam"]["luoi_buoc_hoc"][0]) if "adam" in ds_tt else None
+
+    goc = cau_hinh_goc(ch)
+    cac_cau_hinh = [goc]
+    thua_nhat = None
+    cac_do_thua = ch["du_lieu"]["ho_du_lieu"].get("do_thua", [])
+    if cac_do_thua:
+        thua_nhat = goc.thay("do_thua", max(cac_do_thua))
+        if thua_nhat not in cac_cau_hinh:
+            cac_cau_hinh.append(thua_nhat)
+
+    dong_cp = []
+
+    def _do_nhom(cac_c: list[CauHinhDuLieu], ds_n: list[int], sv_cd: int,
+                 lap_thuong: int, lap_lbfgs: int, la_mo_rong: bool) -> None:
+        for c in cac_c:
+            for mo_hinh in ch["bai_toan"]["mo_hinh"]:
+                for n in ds_n:
+                    pb, _ = chuan_bi(ch, c, ("chi_phi", 0), mo_hinh, n=n)
+                    for tt, p in pb.items():
+                        for ten in ds_tt:
+                            ts = _tham_so(ch, ten, p, lr_adam if ten == "adam" else None)
+                            lan_lap = lap_lbfgs if ten == "lbfgs" else lap_thuong
+                            cac_kq = [
+                                chay_mot_lan(ten, p.bt, p.theta0, None, 0.0, sv_cd, 0.0, ts)
+                                for _ in range(lan_lap)
+                            ]
+                            sv = int(cac_kq[0].so_vong)
+                            sl_grad = int(cac_kq[0].so_lan_grad)
+                            tg = float(np.median([k.thoi_gian_s for k in cac_kq]))
+                            tg_moi_vong = tg / sv if sv > 0 else float("nan")
+                            tg_moi_grad = tg / sl_grad if sl_grad > 0 else float("nan")
+                            dong_cp.append({
+                                "ma_cau_hinh": c.ma,
+                                "mo_hinh": mo_hinh,
+                                "trang_thai": tt,
+                                "thuat_toan": ten,
+                                "n": n,
+                                "nnz": p.bt.nnz,
+                                "so_vong": sv,
+                                "so_lan_grad": sl_grad,
+                                "thoi_gian_s": tg,
+                                "thoi_gian_moi_vong_s": tg_moi_vong,
+                                "thoi_gian_moi_grad_s": tg_moi_grad,
+                                "la_mo_rong": la_mo_rong,
+                            })
+
+    _do_nhom(cac_cau_hinh, kich_co_n, so_vong_cd, so_lan_lap, so_lan_lap_lbfgs, la_mo_rong=False)
+
+    mo_rong = cp_ch.get("mo_rong_thua")
+    if mo_rong and thua_nhat is not None:
+        ds_n_mr = [int(n) for n in mo_rong.get("kich_co_n", [])]
+        if ds_n_mr:
+            sv_mr = int(mo_rong["so_vong_co_dinh"])
+            lap_mr = int(mo_rong["so_lan_lap"])
+            lap_lbfgs_mr = int(mo_rong.get("so_lan_lap_lbfgs", lap_mr))
+            _do_nhom([thua_nhat], ds_n_mr, sv_mr, lap_mr, lap_lbfgs_mr, la_mo_rong=True)
+
+    bang_chi_phi = pd.DataFrame(dong_cp)
+    bang_goc = bang_chi_phi[~bang_chi_phi["la_mo_rong"]]
+    dong_dd = []
+    khoa_nhom = ["ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan"]
+    for (ma, mh, tt, ten), g in bang_goc.groupby(khoa_nhom, sort=False):
+        g_sx = g.sort_values("n")
+        n_arr = g_sx["n"].to_numpy(dtype=float)
+        hq = do_doc_log_log(
+            n_arr,
+            g_sx["thoi_gian_moi_vong_s"].to_numpy(dtype=float),
+        )
+        hq_grad = do_doc_log_log(
+            n_arr,
+            g_sx["thoi_gian_moi_grad_s"].to_numpy(dtype=float),
+        )
+        dong_dd.append({
+            "ma_cau_hinh": ma,
+            "mo_hinh": mh,
+            "trang_thai": tt,
+            "thuat_toan": ten,
+            **hq,
+            "do_doc_moi_grad": hq_grad["do_doc"],
+            "sai_so_chuan_moi_grad": hq_grad["sai_so_chuan"],
+            "r2_moi_grad": hq_grad["r2"],
+        })
+    bang_do_doc = pd.DataFrame(dong_dd)
+    return bang_chi_phi, bang_do_doc
 
 
 def _vong_tho_zscore(ch: dict, c: CauHinhDuLieu, mo_hinh: str, ten: str,
