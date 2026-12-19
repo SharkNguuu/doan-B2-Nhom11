@@ -1,0 +1,61 @@
+2026-12-19 10:58:34,926 python 3.13.0 | numpy 2.5.3 | scipy 1.18.1
+2026-12-19 10:58:34,926 cau hinh 1/11: td=1|tq=0|th=0|lt=0
+2026-12-19 10:58:35,175   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:35,389   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:58:35,910   logistic: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:36,543   logistic: xong 5 hat giong
+2026-12-19 10:58:36,543 cau hinh 2/11: td=10|tq=0|th=0|lt=0
+2026-12-19 10:58:36,955   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:37,735   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:58:43,432   logistic: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:44,401   logistic: xong 5 hat giong
+2026-12-19 10:58:44,402 cau hinh 3/11: td=100|tq=0|th=0|lt=0
+2026-12-19 10:58:44,648   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:47,365   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:58:49,625   logistic: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:58:54,925   logistic: xong 5 hat giong
+2026-12-19 10:58:54,925 cau hinh 4/11: td=1000|tq=0|th=0|lt=0
+2026-12-19 10:58:55,244   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:59:01,016   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:59:06,796   logistic: buoc hoc Adam chon duoc {'tho': 0.001, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:59:19,509   logistic: xong 5 hat giong
+2026-12-19 10:59:19,509 cau hinh 5/11: td=100|tq=0.5|th=0|lt=0
+2026-12-19 10:59:20,095   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:59:23,373   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:59:28,337   logistic: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:59:35,293   logistic: xong 5 hat giong
+2026-12-19 10:59:35,293 cau hinh 6/11: td=100|tq=0.9|th=0|lt=0
+2026-12-19 10:59:36,320   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 10:59:43,094   tuyen_tinh: xong 5 hat giong
+2026-12-19 10:59:47,802   logistic: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:00:04,030   logistic: xong 5 hat giong
+2026-12-19 11:00:04,030 cau hinh 7/11: td=100|tq=0.99|th=0|lt=0
+2026-12-19 11:00:08,557   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.01, 'co_gian': 0.01}
+2026-12-19 11:00:32,539   tuyen_tinh: xong 5 hat giong
+2026-12-19 11:00:46,854   logistic: buoc hoc Adam chon duoc {'tho': 0.001, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:01:37,660   logistic: xong 5 hat giong
+2026-12-19 11:01:37,661 cau hinh 8/11: td=100|tq=0|th=0.9|lt=0
+2026-12-19 11:01:39,453   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:01:48,143   tuyen_tinh: xong 5 hat giong
+2026-12-19 11:01:54,078   logistic: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:02:07,854   logistic: xong 5 hat giong
+2026-12-19 11:02:07,854 cau hinh 9/11: td=100|tq=0|th=0.99|lt=0
+2026-12-19 11:02:09,372   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:02:16,001   tuyen_tinh: xong 5 hat giong
+2026-12-19 11:02:21,865   logistic: buoc hoc Adam chon duoc {'tho': 0.1, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:02:44,126   logistic: xong 5 hat giong
+2026-12-19 11:02:44,127 cau hinh 10/11: td=100|tq=0|th=0|lt=1
+2026-12-19 11:02:48,942   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 1.0, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:03:19,025   tuyen_tinh: xong 5 hat giong
+2026-12-19 11:03:34,913   logistic: buoc hoc Adam chon duoc {'tho': 0.001, 'zscore': 0.1, 'co_gian': 0.1}
+2026-12-19 11:04:17,398   logistic: xong 5 hat giong
+2026-12-19 11:04:17,398 cau hinh 11/11: td=100|tq=0|th=0|lt=10
+2026-12-19 11:04:24,533   tuyen_tinh: buoc hoc Adam chon duoc {'tho': 0.01, 'zscore': 0.1, 'co_gian': 1.0}
+2026-12-19 11:05:00,625   tuyen_tinh: xong 5 hat giong
+2026-12-19 11:05:15,423   logistic: buoc hoc Adam chon duoc {'tho': 0.001, 'zscore': 0.1, 'co_gian': 0.001}
+2026-12-19 11:06:44,275   logistic: xong 5 hat giong
+2026-12-19 11:06:44,321 luoi chinh: 1320 lan chay, 489.4 s
+2026-12-19 11:08:10,638 chi phi: xong, 575.7 s
+2026-12-19 11:08:15,980 do phu: tham chieu = 4.5166 (tu 60 hat giong)
+2026-12-19 11:08:32,941 do phu: xong, 598.0 s
+2026-12-19 11:08:40,790 xong toan bo trong 605.9 s

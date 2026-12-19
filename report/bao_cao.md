@@ -4,8 +4,8 @@
 
 ## 1. Bài toán, dữ liệu và sự thật đối chứng
 
-<!-- Phụ trách: Thông. Số đo: results/chi_tiet_luoi.csv (5 hạt giống), chạy thử run_all với PR #15.
-     Sau lần chạy chốt cuối cùng phải đối chiếu lại. -->
+<!-- Phụ trách: Thông. Số đo: results/chi_tiet_luoi.csv (5 hạt giống), đã khớp bản chốt
+     19/12. -->
 
 ### 1.1. Bài toán
 
@@ -196,7 +196,7 @@ hai hệ.
 ### 3.2. Sai số dừng tối ưu
 
 <!-- Phụ trách: Thông. Số đo: results/chi_tiet_luoi.csv, trung vị 5 hạt giống; 0,846 từ
-     results/nesterov_quet_kappa.csv. Sau lần chạy chốt cuối cùng phải đối chiếu lại. -->
+     results/nesterov_quet_kappa.csv. Đã khớp bản chốt 19/12. -->
 
 **Số vòng GD ít hơn nhiều so với cận κ·ln(1/ε).** Ở r = 10, dữ liệu thô, tuyến tính (κ ≈ 107), cận
 là khoảng 1500 vòng nhưng GD cần 644. Sau z-score ở cấu hình gốc (κ ≈ 1,84), cận là khoảng 25 vòng
