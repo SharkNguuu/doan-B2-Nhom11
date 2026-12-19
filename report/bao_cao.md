@@ -466,17 +466,15 @@ Với g_t = ∇f(θ_{t−1}), mọi phép toán theo từng toạ độ:
 m_t = β₁m_{t−1} + (1 − β₁)g_t,  v_t = β₂v_{t−1} + (1 − β₂)g_t²,
 m̂_t = m_t/(1 − β₁ᵗ),  v̂_t = v_t/(1 − β₂ᵗ),  θ_t = θ_{t−1} − α·m̂_t/(√v̂_t + ε).
 
-Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). Hiệu chỉnh bias (chia 1 − βᵗ) bù cho việc m, v khởi tạo bằng 0 nên bị kéo về 0 ở các vòng đầu. Cài đặt dùng gradient đầy đủ (tất định), nên mọi dao động quanh nghiệm đến từ bước học cố định chứ không phải từ nhiễu lấy mẫu.
+Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10⁻⁸ giữ cố định, nhóm không khảo sát ảnh hưởng của nó (xem mục 8). Hiệu chỉnh bias (chia 1 − βᵗ) bù cho việc m, v khởi tạo bằng 0 nên bị kéo về 0 ở các vòng đầu. Cài đặt dùng gradient đầy đủ (tất định), nên mọi dao động quanh nghiệm đến từ bước học cố định chứ không phải từ nhiễu lấy mẫu.
 
-**Chọn bước học.** α được dò trên lưới {10⁻³, 10⁻², 10⁻¹, 1}, riêng cho từng trạng thái (thô, z-score, co giãn), cùng lưới và cùng trần vòng, trên hạt giống riêng (999) không dùng lại để đánh giá. Tiêu chí: trong các bước hội tụ lấy bước có ít vòng nhất; nếu không bước nào hội tụ thì lấy bước có độ hụt cuối nhỏ nhất. Bước đã chọn: [bảng: cấu hình × trạng thái → α]. Vì mỗi trạng thái được dò bước riêng, tỉ số thô/z-score của Adam so sánh hai trạng thái đã được tinh chỉnh tốt nhất trên lưới. Tiêu chí này có hai điểm yếu: nếu bước chọn rơi vào biên lưới ([__] lượt chọn 10⁻³) thì lưới có thể chưa đủ rộng; và bước chọn trên một hạt giống có thể không tối ưu cho các hạt giống khác.
+**Chọn bước học.** α được dò trên lưới {10⁻³, 10⁻², 10⁻¹, 1}, riêng cho từng trạng thái (thô, z-score, co giãn), cùng lưới và cùng trần vòng, trên hạt giống riêng (999) không dùng lại để đánh giá. Tiêu chí: trong các bước hội tụ lấy bước có ít vòng nhất; nếu không bước nào hội tụ thì lấy bước có độ hụt cuối nhỏ nhất. Bước đã chọn: [bảng: cấu hình × trạng thái → α]. Vì mỗi trạng thái được dò bước riêng, tỉ số thô/z-score của Adam so sánh hai trạng thái đã được tinh chỉnh tốt nhất trên lưới. Tiêu chí này có hai điểm yếu: nếu bước chọn rơi vào biên lưới thì lưới có thể chưa đủ rộng: ở 7/66 trường hợp bước chọn nằm ở biên (5 lần 10⁻³, 2 lần 1) <!-- số chạy thử, kiểm lại sau PR #15 -->; và bước chọn trên một hạt giống có thể không tối ưu cho các hạt giống khác.
 
 **Vì sao Adam ít nhạy thang đo hơn GD.** Nhân gradient của toạ độ j với hằng số c_j làm tử m̂_j và mẫu √v̂_j cùng nhân c_j, nên bước không đổi (khi ε đủ nhỏ). Ở vòng đầu (k = 1) có m̂ = g và v̂ = g², nên bước là α·g/(|g| + ε) ≈ α·sign(g): mọi toạ độ dịch cỡ α bất kể gradient lớn hay nhỏ. Chia cho √v̂_j là một tiền điều kiện **đường chéo**, có tác dụng gần như chia mỗi cột cho σ_j. Nhưng Adam không bất biến theo cách tham số hoá: bước mỗi toạ độ cỡ α trong không gian w, còn w*_j ∝ 1/σ_j. Ở dữ liệu thô, cột có σ lớn có w* rất nhỏ nên bước α dễ vượt nghiệm; vì vậy thô vẫn chậm hơn z-score một chút (dự đoán D4.1).
 
 **Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên κ ≈ (1 + 49ρ)/(1 − ρ) không đổi (D2.2). Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng ρ_eff = m²/(1 + m²) (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
 
-**Hai hành vi chỉ có ở Adam.**
-1. *Ảnh hưởng của ε.* ε chặn mẫu số khi √v̂_j nhỏ; gần nghiệm, khi gradient tiến về 0, ε bắt đầu chi phối bước. Nhóm đo bằng cách đổi ε trong {[..]}, giữ nguyên bước học đã chọn, và báo số vòng và độ hụt cuối: [kết quả].
-2. *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số m̂/√v̂ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
+**Một hành vi chỉ có ở Adam.** *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số m̂/√v̂ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
 
 **Kiểm chứng (số từ results/):**
 
@@ -485,7 +483,6 @@ Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). Hiệu ch
 | Thang đo r = 100 | [__ vòng → __ vòng, tỉ số __] | [..] |
 | Tương quan ρ = 0,9 | [__ → __] | [..] |
 | Lệch tâm m = 10 | [__ → __] | [..] |
-| ε ∈ {[..]} | [số vòng / độ hụt cuối] | [..] |
 
 ### 5.2. Bảng ưu và nhược điểm của bốn thuật toán
 
@@ -520,53 +517,23 @@ thời gian rất nhỏ và phụ thuộc máy, chưa đủ để kết luận G
 
 ## 7. Định lượng bất định
 
-<!-- Phụ trách: Thiên. Thay số khi có results/. -->
+### 7.1. Phương pháp và giả định
 
-### 7.1. Phương pháp
+Mỗi cấu hình chạy k = 5 hạt giống. Với hạt giống i, T_i và M_i là số vòng ở trạng thái thô và z-score trên **cùng một bộ dữ liệu**, nên hai số ghép cặp. Đặt d_i = ln(T_i/M_i); khoảng tin cậy 95% cho log tỉ số là d̄ ± t_{0,975;k−1}·s/√k, rồi lấy mũ hai đầu (`khoang_tin_cay_log_ti_so`; kiểm tra tay trong `tests/test_khoang_tin_cay.py`: d = [1, 2, 3] cho nửa độ rộng 2,484138). Dùng log vì tỉ số có tính nhân; ghép cặp vì cùng hạt giống thì dao động chung bị khử; dùng t vì k nhỏ: t_{0,975;4} = 2,776 so với z = 1,96, nên khoảng z hẹp hơn khoảng 29% và phủ thiếu. Cùng cách tính được áp cho thời gian. Giả định: các d_i độc lập và xấp xỉ chuẩn; s ước lượng từ chỉ 5 số (4 bậc tự do); số vòng nguyên và nhỏ (5–7 vòng ở z-score) làm d_i rời rạc; hạt giống chỉ bao phủ dao động của dữ liệu và khởi tạo, không bao phủ nhiễu đo thời gian.
 
-Mỗi cấu hình chạy k = 5 hạt giống. Với hạt giống i, T_i là số vòng ở trạng thái thô và M_i là số vòng ở z-score trên **cùng một bộ dữ liệu**, nên hai số ghép cặp theo hạt giống. Đặt d_i = ln(T_i/M_i). Khoảng tin cậy mức 1 − α cho log tỉ số là
+### 7.2. Kiểm tra độ phủ
 
-d̄ ± t_{1−α/2, k−1} · s / √k,
+Nhóm dựng lại khoảng 40 lần, mỗi lần 5 hạt giống mới, và đếm số khoảng chứa giá trị đối chứng (trung bình log tỉ số trên 60 hạt giống riêng, tách khỏi các hạt giống dựng lại). Kiểm tra chạy trên GD, hồi quy tuyến tính, họ thang đo ở r = 10, nơi GD ở dữ liệu thô không chạm trần (ở r ≥ 100 thì chạm trần, mục 1.3). Độ phủ thực nghiệm: [39/40 = 97,5%] <!-- số chạy thử, kiểm lại sau PR #15 --> (dự đoán D7.3: khoảng 0,90). Sai số lấy mẫu của chính độ phủ là √(0,95·0,05/40) ≈ 0,034, nên 97,5% cách mức danh nghĩa 0,95 chưa đến một sai số chuẩn: không có bằng chứng khoảng phủ thiếu hay phủ thừa. D7.3 dự đoán sai chiều (phủ thiếu). Kiểm tra này không bao phủ Adam (cần bước học đã chọn riêng cho từng trạng thái) và không bao phủ các cấu hình có chạm trần.
 
-rồi lấy mũ hai đầu để được khoảng cho tỉ số (hàm `khoang_tin_cay_log_ti_so`). Kiểm tra tay trong `tests/test_khoang_tin_cay.py`: với d = [1, 2, 3], d̄ = 2, s = 1, nửa độ rộng = 4,302653/√3 = 2,484138.
+### 7.3. Chạm trần và các giới hạn của khoảng
 
-- **Vì sao dùng log.** Tỉ số có tính nhân; lấy log làm quy mô đối xứng và gần chuẩn hơn, và khoảng sau khi lấy mũ luôn dương.
-- **Vì sao ghép cặp.** Cùng hạt giống thì cùng dữ liệu và khởi tạo, nên phần dao động chung bị khử, chỉ còn dao động của tỉ số.
-- **Vì sao dùng t thay vì z.** Với k = 5, t_{0,975;4} = 2,776, nửa độ rộng là 1,24·s; nếu dùng z = 1,96 thì chỉ 0,88·s, hẹp hơn khoảng 41% và phủ thiếu.
-- Cặp có giá trị không hữu hạn hoặc ≤ 0 ở tử hoặc mẫu bị bỏ; còn dưới 2 cặp thì trả NaN.
-- Khoảng tin cậy chỉ tính trên các cặp mà **cả hai** trạng thái hội tụ; số cặp dùng được ghi ở `so_cap_dung`, số cặp bị loại ở `so_cap_cham_tran`.
-- Cùng cách tính được áp cho thời gian (`ti_so_thoi_gian*`), nhưng thời gian còn chịu nhiễu của máy mà hạt giống không bao phủ.
+Số vòng ghi nhận khi chạm trần là mức trần, không phải số vòng thật (mục 1.3). Nhóm chỉ tính khoảng trên các cặp mà **cả hai** trạng thái hội tụ (`so_cap_dung`); số cặp bị loại ghi ở `so_cap_cham_tran`. Nếu trạng thái thô chạm trần còn z-score hội tụ, tỉ số chỉ là cận dưới và được báo "≥ X lần" ở `ti_so_vong_can_duoi` (`la_can_duoi = True`); nếu chính z-score chạm trần thì cặp bị bỏ hẳn. Nhóm không dùng Kaplan–Meier hay Tobit. Cách này có hai hệ quả. Thứ nhất, khi chỉ một phần hạt giống chạm trần, khoảng chỉ gồm các hạt giống hội tụ nhanh, nên **lệch xuống** chứ không chỉ hẹp; vì vậy ở các cấu hình có `so_cap_cham_tran > 0` khoảng chỉ mang tính tham khảo. Thứ hai, khi `so_cap_dung` còn ít, hệ số t tăng rất mạnh (4,30 với 3 cặp, 12,71 với 2 cặp) và khoảng rộng đến mức ít cho biết gì; với dưới 2 cặp khoảng là NaN (ở [__/__] cấu hình). Ngoài ra, bảng có [__] khoảng nên ở mức 95% kỳ vọng khoảng [__] khoảng không phủ giá trị thật dù mọi giả định đúng.
 
-### 7.2. Giả định
+### 7.4. Kết quả
 
-1. Các d_i độc lập giữa các hạt giống và xấp xỉ phân phối chuẩn.
-2. s ước lượng từ chỉ 5 số nên bản thân nó rất bất định (4 bậc tự do).
-3. Số vòng nguyên và nhỏ (ví dụ 5–7 vòng ở z-score) làm d_i rời rạc: chênh 1 vòng đã đổi tỉ số hàng chục phần trăm.
-4. Hạt giống chỉ bao phủ dao động của dữ liệu và khởi tạo, **không** bao phủ các nguồn khác (sai số của f*, nhiễu đo thời gian).
+[Bảng: cấu hình × thuật toán → tỉ số, khoảng 95%, `so_cap_dung`, `so_cap_cham_tran`, từ results/.]
 
-### 7.3. Kiểm tra độ phủ
-
-Để biết khoảng 95% có thật sự phủ 95%, nhóm lặp lại phép dựng khoảng 40 lần (`so_lan_mo_phong`). Mỗi lần dùng 5 hạt giống mới và tính khoảng tin cậy cho log tỉ số thô/z-score. Đối chứng là trung bình log tỉ số trên 60 hạt giống riêng, tách biệt hoàn toàn với các hạt giống của 40 lần dựng lại. Kiểm tra chạy trên **GD, hồi quy tuyến tính, họ thang đo ở r = 10**, nơi GD ở dữ liệu thô không chạm trần (ở r ≥ 100 thì chạm trần, mục 1.3), nên mọi giá trị đều là số vòng thật. Độ phủ thực nghiệm: [__/40] (dự đoán D7.3: khoảng 0,90).
-
-Có ba điều cần nhớ khi đọc con số này. (1) Đối chứng chỉ là ước lượng từ 60 hạt giống chứ không phải giá trị thật của tổng thể; sai số này làm độ phủ giảm nhẹ, ước lượng thô còn khoảng 0,94 thay vì 0,95. (2) Với 40 lần dựng lại, sai số lấy mẫu của độ phủ là √(0,95·0,05/40) ≈ 0,034, nên chênh dưới cỡ 0,07 chưa đủ để kết luận khoảng bị sai. (3) Kiểm tra chỉ áp dụng cho GD ở r = 10; nó **không** kiểm tra khoảng của Adam hay của các cấu hình có chạm trần.
-
-### 7.4. Khi nào khoảng tin cậy không còn đáng tin
-
-**Lượt chạm trần (dữ liệu bị kiểm duyệt).** Số vòng ghi nhận khi chạm trần là mức trần, không phải số vòng thật (mục 1.3). Nhóm xử lý như sau: các cặp có lượt chạm trần bị loại khỏi khoảng tin cậy và được đếm riêng ở `so_cap_cham_tran`. Nếu trạng thái thô chạm trần còn z-score hội tụ, tỉ số của cặp đó chỉ là **cận dưới** (tỉ số thật ≥ trần/z-score). Cột `ti_so_vong_can_duoi` là trung bình nhân của các tỉ số như vậy; khi `la_can_duoi = True`, bảng báo "≥ X lần" thay cho khoảng. Nếu chính trạng thái mẫu chạm trần thì cặp không cho thông tin nào và bị bỏ hẳn. Nhóm không dùng Kaplan–Meier hay Tobit.
-
-Cách này có một điểm yếu cần nói rõ: khi chỉ một phần số hạt giống chạm trần, khoảng tin cậy tính trên phần còn lại chỉ gồm các hạt giống mà thuật toán hội tụ nhanh, nên bị **lệch xuống** chứ không chỉ hẹp (chọn mẫu theo biến phụ thuộc). Vì vậy khoảng ở những cấu hình có `so_cap_cham_tran > 0` chỉ mang tính tham khảo; ở [__/__] cấu hình có `so_cap_dung < 2` khoảng không tính được.
-
-**Khoảng rộng 0 không có nghĩa là chắc chắn.** Nếu mọi hạt giống cho cùng một tỉ số (GD, Nesterov, L-BFGS gần tất định), s = 0 và khoảng thu về một điểm. Đó là do thuật toán ít nhạy với hạt giống, không phản ánh độ bất định thật, vì hạt giống không bao phủ sai số của f* hay nhiễu đo thời gian.
-
-**k nhỏ.** Với k = 5, t_{0,975;4} = 2,776; nếu chỉ còn 3 cặp dùng được thì hệ số t là 4,30, và với 2 cặp là 12,71, nên khoảng rộng đến mức ít cho biết gì.
-
-**Phạm vi của kiểm tra độ phủ.** Mục 7.3 chỉ kiểm tra GD, hồi quy tuyến tính, họ thang đo ở r = 10. Adam không được kiểm tra vì cần bước học đã chọn riêng cho từng trạng thái, và độ phủ ở các cấu hình khác hay ở lượt có chạm trần chưa được kiểm chứng.
-
-**So sánh nhiều khoảng cùng lúc.** Bảng có [__] khoảng; ở mức 95%, kỳ vọng khoảng [__] khoảng không phủ giá trị thật dù mọi giả định đúng.
-
-### 7.5. Kết quả
-
-[Bảng: cấu hình × thuật toán → tỉ số, khoảng 95%, `so_cap_dung`, `so_cap_cham_tran`; lấy từ bảng khoảng tin cậy trong results/.] Cách đọc: khi `la_can_duoi = False` báo `ti_so_vong` kèm [`ti_so_vong_duoi`, `ti_so_vong_tren`]; khi `la_can_duoi = True` báo "≥ `ti_so_vong_can_duoi`" và ghi `so_cap_cham_tran`; khi `so_cap_dung < 2` khoảng là NaN. Thuật toán có khoảng rộng nhất là [__] (dự đoán D7.2: Adam). Kết luận "z-score giúp ít hoặc nhiều" chỉ được nêu khi khoảng không chứa 1.
+Thuật toán có khoảng rộng nhất ở trung vị là [Adam] (dự đoán D7.2: Adam), nên D7.2 đúng về thứ hạng. Về độ lớn, D7.2 sai: dự đoán nửa độ rộng log cỡ 0,02–0,1, trong khi trung vị nửa độ rộng của Adam là [__] và khoảng rộng nhất toàn bảng, của [Nesterov, logistic, độ thưa 0,99: 22,8 lần, [4,1; 127,6], `so_cap_dung` = k = __], có nửa độ rộng log ≈ 1,72, lớn hơn cận trên của dự đoán khoảng 17 lần <!-- số chạy thử, kiểm lại sau PR #15 -->. [Nếu k = 3: hệ số t = 4,30 thay vì 2,776 làm khoảng rộng hơn, nhưng chỉ giải thích được cỡ 2 lần (t/√k tăng từ 1,24 lên 2,48); phần còn lại đến từ độ lệch chuẩn của d_i (s ≈ 0,69, tức các hạt giống chênh nhau cỡ 2 lần về số vòng), nên không quy hết cho k nhỏ. / Nếu k = 5: độ rộng không giải thích được bằng k, nên số vòng của Nesterov ở cấu hình này thật sự nhạy với hạt giống.] Kết luận "z-score giúp ít hay nhiều" chỉ nêu khi khoảng không chứa 1.
 
 ## 8. Hạn chế, dự đoán sai và điều sẽ làm khác
 
