@@ -83,46 +83,67 @@ chính θ* được đánh giá ở mục 3.1.
 
 ## 2. Các phương án số học được so sánh
 
-### Gia tốc Nesterov (Đồng Thanh Tuấn)
+Bốn thuật toán trong `src/b2/thuat_toan.py` dùng cùng điểm đầu sau khi quy về
+hệ gốc và cùng bộ dừng `BoDung` (mục 1.4). Nhóm tự cài GD, Nesterov và Adam
+bằng NumPy 2.5.3. L-BFGS dùng SciPy 1.18.1. Gọi $g_k=\nabla f(\theta_k)$.
 
-Nhóm tự cài Nesterov trong `src/b2/thuat_toan.py`. Đặt $x_{-1}=x_0$ và giữ hệ số
-động lượng cố định trong từng lần chạy. Mỗi bước ngoại suy theo chuyển động trước
-rồi dùng gradient tại điểm nhìn trước để hiệu chỉnh hướng đi.
+### 2.1. Hạ gradient (GD) — Trần Ngọc Thông
+
+GD cập nhật $\theta_{k+1}=\theta_k-g_k/L$. Với hồi quy tuyến tính, $L$ và $\mu$
+là trị riêng lớn nhất và nhỏ nhất của Hessian, kể cả phần phạt. Theo hướng có
+trị riêng $\lambda_i$, mỗi bước nhân sai số tham số với $1-\lambda_i/L$.
+Khi $\kappa=L/\mu$ lớn, hướng ít cong nhất chỉ giảm một phần $1/\kappa$ mỗi
+vòng. Với logistic, nhóm dùng $p_i(1-p_i)\leq 1/4$ để tính cận trên toàn cục $L$.
+
+### 2.2. Gia tốc Nesterov — Đồng Thanh Tuấn
+
+Đặt $\theta_{-1}=\theta_0$. Nesterov ngoại suy theo bước vừa đi rồi tính
+gradient tại điểm nhìn trước $y_k$.
 
 $$
 \beta=\frac{1-\sqrt{\mu/L}}{1+\sqrt{\mu/L}},\qquad
-y_k=x_k+\beta(x_k-x_{k-1}),\qquad
-x_{k+1}=y_k-\frac{1}{L}\nabla f(y_k).
+y_k=\theta_k+\beta(\theta_k-\theta_{k-1}),\qquad
+\theta_{k+1}=y_k-\frac{\nabla f(y_k)}{L}.
 $$
 
-Với hồi quy tuyến tính, Hessian cố định, $L$ và $\mu$ là hai trị riêng lớn nhất
-và nhỏ nhất. Khi $\kappa=L/\mu$ lớn, bước $1/L$ khiến GD tiến chậm theo hướng
-ít cong nhất. Động lượng tích luỹ dịch chuyển trên hướng này. Với cùng độ hụt
-tương đối đích $\varepsilon$, cận số vòng giảm từ $O(\kappa\log(1/\varepsilon))$
-xuống $O(\sqrt{\kappa}\log(1/\varepsilon))$. Thí nghiệm bậc hai tách ảnh hưởng
-của phổ Hessian khỏi việc sinh dữ liệu (`nesterov_quet_kappa.csv`).
+Trên hàm bậc hai, động lượng tích luỹ dịch chuyển theo hướng chậm. Theo hướng
+$\mu$, phương trình đặc trưng có nghiệm kép $1-1/\sqrt{\kappa}$. Cận số vòng
+để đạt độ hụt tương đối $\varepsilon$ giảm từ $O(\kappa\log(1/\varepsilon))$
+của GD xuống $O(\sqrt{\kappa}\log(1/\varepsilon))$.
 
-Với logistic, $p_i(1-p_i)\leq 1/4$ cho cận trên toàn cục $L$. Nhóm lấy
-$\mu=\lambda_{\min}(H(\theta^*))$. Khi xác suất gần 0 hoặc 1, trọng số cong có
-thể tiến về 0 và hệ số chặn không chịu phạt L2. Vì vậy $\mu$ chỉ mô tả lân cận
-nghiệm. Cận số vòng trên không được bảo đảm dọc toàn bộ quỹ đạo. Đặc biệt,
-$L/\mu$ dùng để tính động lượng có thể lớn hơn $\kappa(H(\theta^*))$ đo tại nghiệm.
-Nhóm so sánh với $\lambda_{\min}(H(\theta_0))$ trên cùng hạt, điểm đầu và $L$.
+Trên hàm bậc hai ($d=50$, hạt 20262) với $\kappa=10,30,100,1000$,
+Nesterov lần lượt cần 18, 29, 56, 135 vòng, GD cần 48,
+119, 401, 2295 vòng. Độ dốc log–log tương ứng theo $\sqrt{\kappa}$ và
+$\kappa$ là 0,882 và 0,846 (`nesterov_quet_kappa.csv`). Tại $\kappa=100$,
+độ dốc log độ hụt là −0,207, gần $2\log(1-1/\sqrt{\kappa})$ vì độ hụt
+phụ thuộc bậc hai vào sai số tham số.
 
-**Kiểm tra trên hàm bậc hai.** Với $d=50$, hạt 20262 và $\kappa$ lần lượt
-1, 10, 30, 100, 1000, Nesterov cần 1, 18, 29, 56, 135 vòng, còn GD cần
-1, 48, 119, 401, 2295 vòng. Bỏ trường hợp cả hai giải xong sau một bước,
-độ dốc log–log của số vòng theo $\sqrt{\kappa}$ với Nesterov là 0,882 và
-theo $\kappa$ với GD là 0,846. Tại $\kappa=100$, độ dốc log độ hụt theo
-vòng là −0,207, gần $2\log(1-1/\sqrt{\kappa})$ (−0,211). Độ hụt là hàm
-bậc hai của sai lệch tham số nên có thể giảm nhanh hơn cận lý thuyết.
-
-**Thử hai cách chọn $\mu$ cho logistic.** Trên cấu hình gốc (tỉ lệ thang đo
-100, các đặc tính khác bằng 0), $\mu$ tại điểm đầu lớn hơn tại nghiệm ở cả
-5 hạt trong từng hệ. Dùng $\mu$ tại nghiệm giảm trung vị số vòng từ 1301
-xuống 939 trên dữ liệu thô và từ 12 xuống 8 khi chỉ co giãn hoặc z-score.
-Cả 30 lần đều đạt ngưỡng. Kết quả này ủng hộ D3.3 trên cấu hình đã thử
+Với logistic, $\mu=\lambda_{\min}(H(\theta^*))$ chỉ phản ánh độ cong gần
+nghiệm. Trọng số $p_i(1-p_i)$ có thể tiến về 0 và hệ số chặn không chịu
+phạt. Vì thế $L/\mu$ có thể lớn hơn $\kappa(H(\theta^*))$ và cận số vòng
+chưa được bảo đảm trên toàn quỹ đạo. Ở cấu hình gốc, $\mu$ tại nghiệm nhỏ
+hơn tại điểm đầu trên cả 5 hạt trong từng hệ. Dùng giá trị tại nghiệm giảm
+trung vị số vòng từ 1301 xuống 939 trên dữ liệu thô và từ 12 xuống 8 ở cả
+hai cách chuẩn hoá. Cả 30 lần đều đạt ngưỡng, phù hợp với dự đoán D3.3
 (`nesterov_anh_huong_mu.csv`).
+
+### 2.3. Adam — Lương Trọng Thiên
+
+Adam lấy trung bình trượt của gradient toàn bộ mẫu và bình phương từng thành
+phần với hệ số 0,9 và 0,999. Sau hiệu chỉnh độ chệch do khởi tạo bằng 0,
+bước cập nhật là $-\alpha\hat m_k/(\sqrt{\hat v_k}+10^{-8})$ theo từng
+toạ độ. Cách này bù chênh lệch thang đo nhưng không khử tương quan giữa các cột.
+Với từng cấu hình, mô hình và trạng thái, nhóm thử $\alpha$ bằng 0,001, 0,01,
+0,1 và 1 trên hạt riêng 999. Chọn bước hội tụ ít vòng nhất. Nếu tất cả đều
+chạm trần, chọn bước có độ hụt cuối nhỏ nhất.
+
+### 2.4. L-BFGS — Vũ Văn Thắng
+
+Nhóm gọi `scipy.optimize.minimize(method="L-BFGS-B", jac=True)` với biến
+không ràng buộc. Thuật toán lưu tối đa 10 cặp thay đổi tham số và gradient
+để xấp xỉ tác dụng của nghịch đảo Hessian lên gradient. Tìm kiếm dọc hướng
+có thể tốn nhiều lần tính gradient cho một bước. Nhóm đặt `ftol=gtol=0` và
+gọi bộ dừng chung qua `callback` sau mỗi bước được chấp nhận.
 
 ## 3. Độ chính xác: sai số đo được và nguồn gốc
 
@@ -242,23 +263,52 @@ tối ưu.
 
 ## 6. Bảng quyết định và thí nghiệm nghịch
 
-Khi chọn giữa GD và Nesterov, so thời gian của các lần cùng đạt ngưỡng trên
-cùng hạt. Nesterov phải tiết kiệm đủ số vòng để bù lần tính hàm bổ sung mỗi
-vòng. Với dữ liệu thưa, cần tính cả ảnh hưởng của việc z-score làm ma trận
-trở nên dày trong cả hai lần đánh giá, còn phép chỉ co giãn giữ được cấu trúc CSR.
+> **Số liệu chạy thử** từ PR #15 (`99251da`). Sau khi gộp PR, nhóm sẽ
+> chạy lại trên `main` để chốt số liệu.
 
-**So sánh riêng GD và Nesterov trên hồi quy tuyến tính.** Bảng dùng trung vị
-5 hạt trong `chi_tiet_luoi.csv`, giữ tỉ lệ thang đo 100. Trần là 10 000 vòng.
+### 6.1. Chọn thuật toán theo đặc tính đo được
 
-| Trường hợp | Lựa chọn | Căn cứ |
+Bảng xét hồi quy tuyến tính ($n=2\,000$, $d=50$). Mỗi dòng thay một đặc tính
+của cấu hình gốc. Đặc tính đo trên dữ liệu thô và số vòng đều lấy trung vị
+5 hạt. Số vòng ít hơn chưa chắc nhanh hơn vì Nesterov tính thêm giá trị
+hàm và L-BFGS có thể thử nhiều bước trong một vòng.
+
+| Đặc tính và yêu cầu | Nên chọn | Bằng chứng trên cùng 5 hạt |
 |---|---|---|
-| Tương quan 0, z-score | GD nếu ưu tiên cách đơn giản | Nesterov cần 5 vòng so với 7 của GD nhưng mất 1,17 ms so với 1,12 ms. |
-| Tương quan 0,5, z-score | Nesterov | 55 vòng so với 371 của GD, thời gian giảm từ 36,92 xuống 9,45 ms. |
-| Tương quan 0,99, z-score | Nesterov | Đạt ngưỡng sau 426 vòng ở trung vị. GD chạm trần cả 5 hạt. |
-| Lệch tâm 10 | Z-score trước Nesterov | Trung vị 5 vòng. Dữ liệu thô và chỉ co giãn đều chạm trần cả 5 hạt. |
+| Tỉ lệ thang đo 1,07, ưu tiên cách đơn giản | GD trên dữ liệu thô | GD cần 7 vòng cả trước và sau z-score. |
+| Tương quan tuyệt đối trung bình 0,497, muốn tránh lưu lịch sử như L-BFGS | Nesterov sau z-score | 55 vòng so với 371 của GD và 131 của Adam. |
+| Tương quan tuyệt đối trung bình 0,990 | L-BFGS sau z-score | 7 vòng với 12 lần tính gradient. Nesterov cần 426 vòng, Adam 2 354, GD chạm trần cả 5 hạt. |
+| 99,01% phần tử bằng 0, phải giữ nguyên dữ liệu thô | Adam với $\alpha=0{,}1$ | 136 vòng so với 326 của L-BFGS và 761 của Nesterov. GD chạm trần cả 5 hạt. |
+| Dữ liệu dày, độ lệch tâm đo được 10,30 | Z-score trước khi tối ưu | **Mặc định chỉ co giãn là sai.** Nesterov chạm trần cả 5 hạt, còn sau z-score chỉ cần 5 vòng. |
 
-Dòng đầu là phản ví dụ cho việc chọn thuật toán chỉ theo số vòng. Chênh lệch
-thời gian rất nhỏ và phụ thuộc máy, chưa đủ để kết luận GD luôn nhanh hơn.
+Ở độ thưa 99,01%, nếu chỉ cần giữ các số 0 (dạng CSR), Nesterov sau co giãn
+cần 6 vòng, bằng khi dùng z-score. Trái dự đoán D6.2, ở cỡ này Adam đạt
+ngưỡng nhanh hơn với z-score ở đa số hạt. Thời gian trung vị là 7,49 ms
+với z-score và 9,26 ms với dữ liệu thô, chưa tính tiền xử lý.
+
+### 6.2. Thí nghiệm nghịch — Khi nào chỉ co giãn không đủ?
+
+Giữ tỉ lệ thang đo 100, tương quan và độ thưa bằng 0. So sánh từng cặp trên
+cùng mẫu và điểm đầu trong hệ gốc. Với tuyến tính, khi tăng lệch tâm $m$ từ
+0 lên 1, số hạt GD đạt ngưỡng nếu chỉ co giãn giảm từ 5 xuống 1.
+Ở $m=10$, trừ tâm giúp cả bốn thuật toán đạt ngưỡng trên cả hai mô hình.
+
+| Mô hình và phép biến đổi | $\kappa$ | GD | Nesterov | Adam | L-BFGS |
+|---|---:|---:|---:|---:|---:|
+| Tuyến tính, chỉ co giãn | $2{,}44\times10^7$ | Trần | Trần | Trần | 18 |
+| Tuyến tính, z-score | 1,84 | 7 | 5 | 123 | 4 |
+| Logistic, chỉ co giãn | $2{,}49\times10^7$ | Trần | Trần | Trần | 86 |
+| Logistic, z-score | 2,42 | 16 | 7 | 122 | 5 |
+
+“Trần” nghĩa là cả 5 hạt chưa đạt độ hụt tương đối $10^{-6}$ sau 10 000
+vòng. Các ô số vòng ghi trung vị khi cả 5 hạt đạt ngưỡng. Ở $m=10$, các cột
+vẫn gần song song với cột hệ số chặn sau khi co giãn. Trừ tâm đưa tích vô
+hướng của từng cột với cột chặn về 0. Ba mức $m\in\{0,1,10\}$ ủng hộ việc
+trừ tâm khi lệch nhiều, nhưng chưa đủ để xác nhận mốc $m=3$ ở D8.2.
+
+Để tái lập, chạy `python scripts/run_all.py --config config.yaml`. Trong
+`results/chi_tiet_luoi.csv`, ghép theo `hat_giong` (0–4) và kiểm tra `hoi_tu`
+trước khi lấy trung vị `so_vong` theo cấu hình, mô hình, trạng thái và thuật toán.
 
 ## 7. Định lượng bất định
 
