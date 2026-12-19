@@ -472,7 +472,7 @@ Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10�
 
 **Vì sao Adam ít nhạy thang đo hơn GD.** Nhân gradient của toạ độ j với hằng số c_j làm tử m̂_j và mẫu √v̂_j cùng nhân c_j, nên bước không đổi (khi ε đủ nhỏ). Ở vòng đầu (k = 1) có m̂ = g và v̂ = g², nên bước là α·g/(|g| + ε) ≈ α·sign(g): mọi toạ độ dịch cỡ α bất kể gradient lớn hay nhỏ. Chia cho √v̂_j là một tiền điều kiện **đường chéo**, có tác dụng gần như chia mỗi cột cho σ_j. Nhưng Adam không bất biến theo cách tham số hoá: bước mỗi toạ độ cỡ α trong không gian w, còn w*_j ∝ 1/σ_j. Ở dữ liệu thô, cột có σ lớn có w* rất nhỏ nên bước α dễ vượt nghiệm; vì vậy thô vẫn chậm hơn z-score một chút (dự đoán D4.1).
 
-**Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên κ ≈ (1 + 49ρ)/(1 − ρ) không đổi (D2.2). Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng ρ_eff = m²/(1 + m²) (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
+**Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên κ ≈ (1 + 49ρ)/(1 − ρ) không đổi (D2.2). Sau z-score, số vòng trung vị của Adam (tuyến tính) vẫn tăng 126 → 131 → 278 → 2354 khi ρ = 0; 0,5; 0,9; 0,99, đúng phần chính của D4.2. Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng ρ_eff = m²/(1 + m²) (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
 
 **Một hành vi chỉ có ở Adam.** *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số m̂/√v̂ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
 
@@ -481,10 +481,10 @@ Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10�
 | Họ | Quan sát (thô → z-score) | So với dự đoán |
 | --- | --- | --- |
 | Thang đo r = 100 | 218 → 126 vòng, tỉ số 1,90 [1,04; 3,49] | Đúng chiều: Adam kém nhạy hơn GD rất nhiều (GD ≥ 1434). Nhỏ hơn D4.1: cả họ thang đo chỉ 1,0–8,0, dự đoán vài đến vài chục lần |
-| Tương quan ρ = 0,9 | 1914 → 278 vòng, tỉ số 6,32 [5,21; 7,67] | Lớn hơn D4.2 (dự đoán hai trạng thái gần nhau, cỡ 1–vài lần) |
+| Tương quan ρ = 0,9 | 1914 → 278 vòng, tỉ số 6,32 [5,21; 7,67] | Ở mép trên của D4.2 (dự đoán hai trạng thái gần nhau, cỡ 1–vài lần) |
 | Lệch tâm m = 10 | thô chạm trần cả 5 hạt → 123 vòng, tỉ số ≥ 81 | Đúng D4.3: bị ảnh hưởng mạnh, z-score sửa được |
 
-Ở r = 100 khoảng tin cậy chỉ vừa vượt 1, nên z-score giúp Adam rất ít ở thang đo. Kết quả ρ = 0,9 trái với lập luận ở D4.2: lẽ ra tiền điều kiện đường chéo đã xử lý thang đo nên hai trạng thái gần nhau, nhưng tỉ số tăng từ 1,90 (ρ = 0) lên 6,32. Nhóm chưa kết luận được nguyên nhân. Một khả năng, chưa kiểm chứng, là ở dữ liệu thô Adam bị buộc chọn bước α nhỏ hơn (do tham số hoá, w*_j ∝ 1/σ_j), nên chậm hơn z-score nhiều hơn khi bài toán đã khó vì tương quan.
+Ở r = 100, tuyến tính, khoảng tin cậy chỉ vừa vượt 1, nên z-score giúp Adam rất ít ở cấu hình này; ở r = 1000, logistic, tỉ số là 8,0 [2,9; 22,3], không còn là rất ít. Kết quả ρ = 0,9 nằm ở mép trên của dự đoán D4.2: tiền điều kiện đường chéo đã xử lý thang đo nên hai trạng thái được dự đoán gần nhau, nhưng tỉ số tăng từ 1,90 (ρ = 0) lên 6,32. Nhóm chưa kết luận được nguyên nhân. Một khả năng, chưa kiểm chứng, là ở dữ liệu thô Adam bị buộc chọn bước α nhỏ hơn (do tham số hoá, w*_j ∝ 1/σ_j), nên chậm hơn z-score nhiều hơn khi bài toán đã khó vì tương quan.
 
 ### 5.2. Bảng ưu và nhược điểm của bốn thuật toán
 
