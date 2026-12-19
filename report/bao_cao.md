@@ -162,11 +162,12 @@ Vì vậy lệch tâm lớn có thể khuếch đại sai số đo được.
 Riêng trên cấu hình gốc, sai khác tương đối lớn nhất giữa hai nghiệm tuyến
 tính là $1{,}69\times10^{-15}$.
 
-**Sai số này đủ nhỏ để tin ngưỡng dừng.** Gần cực tiểu, f(θ) − f* ≤ ‖g‖₂²/(2μ). Trong hệ z-score
+**Sai số này đủ nhỏ để tin ngưỡng dừng.** Gần cực tiểu, f(θ) − f* ≲ ‖g‖₂²/(2μ). Trong hệ z-score
 ‖g‖∞ ≤ 10⁻⁸ nên ‖g‖₂ ≤ √51·10⁻⁸ ≈ 7·10⁻⁸. Trường hợp xấu nhất là logistic ở độ thưa 0,99 (hạt 2),
-có μ = 3,7·10⁻⁵ (cột `mu`): f* lệch tối đa khoảng 7·10⁻¹¹. Ngưỡng dừng tuyệt đối
+có μ = 3,7·10⁻⁵ (cột `mu`): f* lệch khoảng 7·10⁻¹¹. Với logistic, đây là **ước lượng** chứ không
+phải cận chặt, vì μ lấy từ Hessian tại θ* và chỉ phản ánh độ cong gần nghiệm. Ngưỡng dừng tuyệt đối
 là 10⁻⁶·(f(θ₀) − f*). Ngay cả khi f(θ₀) − f* chỉ bằng 0,01, nhỏ hơn ở mọi lượt thật, ngưỡng này vẫn
-lớn hơn sai lệch của f* trên hai bậc, nên sai số của θ* không làm đổi vòng dừng.
+lớn hơn sai lệch ước lượng của f* trên hai bậc, nên sai số của θ* ít khả năng làm đổi vòng dừng.
 Gradient trên hệ gốc lớn hơn 10⁻⁸ ở một số cấu hình không mâu thuẫn với điều này: theo quy tắc
 chuỗi ∂f/∂wⱼ = σⱼ·∂f/∂vⱼ (khi không lệch tâm), nên cùng một điểm θ có chuẩn gradient khác nhau ở
 hai hệ.
