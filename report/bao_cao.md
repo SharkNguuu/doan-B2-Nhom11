@@ -260,56 +260,110 @@ tối ưu.
 ## 4. Độ phức tạp và chi phí
 
 <!-- Phụ trách: Vũ Văn Thắng (ghép phần chi phí Nesterov của Đồng Thanh Tuấn ở mục 4.1).
-     Mọi con số trích từ results/chi_phi.csv, results/do_doc_log_log.csv, results/chi_tiet_luoi.csv
+     Nguồn: results/chi_tiet_luoi.csv, results/chi_phi.csv, results/do_doc_log_log.csv
      và results/khoang_tin_cay.csv (bản chốt 19/12). -->
 
-### 4.1. Bậc lý thuyết và chi phí mỗi vòng lặp
+### 4.1. Chi phí mỗi vòng và bộ nhớ
 
-**Thời gian và số lần tính gradient mỗi vòng.** Trong `BaiToan`, một lần gọi `f_va_grad` thực hiện hai phép nhân với ma trận đặc trưng (`X @ w` và `X.T @ r`), còn `f` thực hiện một phép nhân (`X @ w`), kèm các phép toán vector độ dài $n$ (riêng logistic thêm `expit` và `logaddexp`) và $d$. Do đó, chi phí thời gian mỗi lần đánh giá là $O(nd)$ với ma trận dày (`zscore`, hoặc mọi trạng thái khi $s = 0$) và $O(\text{nnz} + n)$ (đầy đủ là $O(\text{nnz} + n + d)$) với ma trận thưa CSR (`tho`, `co_gian` khi $s > 0$):
+Gọi $T$ là thời gian tối ưu, $K$ là số vòng thực chạy và $G$ là số lần tính gradient.
+`f_va_grad` cần hai phép nhân ma trận–vector (với $X$ và $X^\top$), còn `f` chỉ cần một.
+Mỗi lần gọi tốn $O(nd)$ với ma trận dày và $O(\mathrm{nnz}+n+d)$ với CSR vì vẫn phải
+xử lý các vector dài $n$. Với $d=50$ cố định, chi phí trên CSR là $O(\mathrm{nnz}+n)$.
 
-- **GD và Adam:** gọi đúng $1$ lần `f_va_grad` mỗi vòng ($2$ phép nhân với $X$; tính cả điểm đầu $\theta_0$ là `so_vong + 1` lần). Adam cộng thêm cập nhật hai vector động lượng $O(d)$.
-- **Nesterov:** gọi $1$ lần `f_va_grad` tại điểm ngoại suy $y_k$, nhưng phải gọi thêm $1$ lần `f` tại điểm cập nhật $\theta_{k+1}$ cho bộ dừng chung ($3$ phép nhân với $X$ mỗi vòng). Vì vậy, khi chọn giữa GD và Nesterov trên các lượt cùng đạt ngưỡng ở cùng hạt giống, Nesterov phải tiết kiệm đủ số vòng để bù lần tính hàm bổ sung mỗi vòng; với dữ liệu thưa, `zscore` còn làm ma trận trở nên dày trong cả hai lần đánh giá, trong khi `co_gian` giữ được cấu trúc CSR. Trên tuyến tính `zscore` ($r = 100$, trung vị 5 hạt trong `results/chi_tiet_luoi.csv`), ở $\rho = 0$ cả hai chỉ cần ít vòng (`5` vòng, `0,361 ms` với Nesterov so với `7` vòng, `0,447 ms` với GD — chênh lệch rất nhỏ, phụ thuộc máy); nhưng ở $\rho = 0{,}5$, Nesterov giảm số vòng từ `371` xuống `55` và rút thời gian từ `15,44 ms` xuống `3,39 ms`; tới $\rho = 0{,}99$, Nesterov hội tụ sau `426` vòng (`42,54 ms`) còn GD chạm trần cả 5 hạt (`745,36 ms`).
-- **L-BFGS:** cộng thêm $O(md)$ cho vòng lặp hai lượt ($m = 10$) và có thể gọi $> 1$ lần `f_va_grad` mỗi vòng do tìm kiếm theo hướng. Trên lưới chính, tỉ số `so_lan_grad / so_vong` trung vị khoảng `1,06`–`1,08` ở cấu hình gốc `tho` (`349/329` tuyến tính, `348/321` logistic) và tăng lên `1,19`–`1,20` ở $\rho = 0{,}99$ `tho` (`1745/1472` và `2166/1800`). Khi bài toán điều kiện tốt, ít vòng nhất chưa chắc nhanh nhất: ở cấu hình gốc tuyến tính `zscore`, L-BFGS chỉ mất trung vị `4` vòng (`5` lần gradient) nhưng tốn `0,644 ms`, chậm hơn Nesterov (`0,361 ms`) và GD (`0,447 ms`) do chi phí khởi tạo và lớp bao SciPy.
+- **GD và Adam** tính một gradient mỗi vòng và một lần tại điểm đầu ($G=K+1$).
+  Adam tốn thêm $O(d)$ để cập nhật hai vector mômen.
+- **Nesterov** tính một gradient tại điểm ngoại suy $y_k$ ($G=K$) và thêm `f` tại
+  $\theta_{k+1}$ để kiểm tra điều kiện dừng, tổng cộng ba phép nhân ma trận–vector mỗi vòng.
+- **L-BFGS** tốn thêm $O(\ell d)$ để tính hướng với tối đa $\ell=10$ cặp lịch sử.
+  Tìm kiếm dọc hướng có thể cần nhiều lần tính gradient cho một bước. Trên dữ liệu dày
+  `tho` ($r=100$), trung vị $G/K$ qua 5 hạt tăng từ 1,06 ở $\rho=0$ lên 1,19 ở
+  $\rho=0{,}99$ cho cả hai mô hình.
 
-**Bộ nhớ lưu trữ và làm việc.** Lưu trữ ma trận $X$ tốn $O(nd)$ ở dạng dày (`nnz = 100 000` số `float64` $\approx 800$ KB tại $n = 2\,000, d = 50$) và $O(\text{nnz} + n)$ ở CSR (với $s = 0{,}99$, hạt 0 có `nnz = 984`, tốn $\approx 20$ KB — nhỏ hơn khoảng `40` lần). Bộ nhớ làm việc cấp phát thêm (`bo_nho_byte` trong `chi_tiet_luoi.csv`, đo riêng bằng `tracemalloc` trong `50` vòng đầu ở hạt 0) có bậc $O(n + d)$ cho GD, Nesterov, Adam (`50 048`, `51 000`, `52 008` byte trên tuyến tính `zscore`; `82 080`, `82 528`, `84 040` byte trên logistic `zscore`) và $O(n + md)$ cho L-BFGS (`80 306` và `112 381` byte — tăng khoảng `30` KB cho $10$ cặp lịch sử $(s_k, y_k)$ cùng mảng làm việc của `L-BFGS-B`).
+**Ít vòng nhất chưa chắc nhanh nhất.** Trên tuyến tính `zscore` ($r=100$, trung vị 5 hạt
+trong `chi_tiet_luoi.csv`), ở $\rho=0$, L-BFGS mất 0,644 ms cho 4 vòng, Nesterov
+0,361 ms cho 5 vòng và GD 0,447 ms cho 7 vòng. Ở $\rho=0{,}5$, Nesterov giảm từ 371 vòng
+của GD xuống 55 vòng, đủ bù lần tính hàm bổ sung và rút thời gian từ 15,44 xuống 3,39 ms.
+Ở $\rho=0{,}99$, Nesterov đạt ngưỡng sau 426 vòng, còn GD chạm trần 10 000 vòng ở cả 5 hạt.
 
-### 4.2. Độ dốc thực nghiệm theo kích cỡ mẫu $n$ và nguyên nhân lệch
+**Bộ nhớ.** Lưu $X$ tốn $O(nd)$ ở dạng dày và $O(\mathrm{nnz}+n)$ ở dạng CSR.
+Tại $n=2\,000$ và độ thưa 99% (hạt 0, lưới chính), 984 phần tử khác 0 chiếm khoảng
+20 KB trong CSR (`float64`, chỉ số `int32`), so với 800 KB sau `zscore`.
+Bộ nhớ làm việc ngoài dữ liệu là $O(n+d)$ với GD, Nesterov, Adam và $O(n+\ell d)$
+với L-BFGS khi cố định độ dài lịch sử.
 
-Khi cố định $d = 50$ và mật độ thưa, chi phí lý thuyết mỗi vòng của mọi phương án đều tỉ lệ bậc nhất với $n$ (độ dốc log–log lý thuyết bằng `1`). Nhóm đo thời gian trên $n \in \{1\,000, 2\,000, 4\,000, 8\,000\}$ ở chế độ đếm `200` vòng (`results/do_doc_log_log.csv`). Với GD, Nesterov và Adam, số lần tính gradient cố định ở mọi $n$ nên độ dốc theo vòng và theo lần tính gradient trùng nhau; riêng L-BFGS ghi dạng `theo vòng (theo gradient)`:
+### 4.2. Độ dốc thời gian theo kích cỡ mẫu
 
-| Cấu hình ($r = 100$) | Mô hình | Trạng thái | GD | Nesterov | Adam | L-BFGS: vòng (grad) |
+Với $d$, mật độ và $G/K$ cố định, **độ dốc log–log lý thuyết là 1** vì khối lượng
+tính toán mỗi vòng tăng tuyến tính theo $n$. Nhóm hồi quy trên $n\in\{1\,000,2\,000,4\,000,8\,000\}$,
+tối đa 200 vòng mỗi lượt, lấy trung vị 3 lượt đo (15 với L-BFGS).
+Bảng ghi độ dốc của $T/K$ ở $r=100$ (`do_doc_log_log.csv`). Trong ngoặc là độ dốc của
+$T/G$ với L-BFGS. Ba thuật toán còn lại có hai độ dốc trùng nhau vì $G/K$ cố định.
+
+| Mô hình | Độ thưa ban đầu | Trạng thái | GD | Nesterov | Adam | L-BFGS |
 |---|---|---|---:|---:|---:|---:|
-| Dữ liệu dày ($s = 0$) | Tuyến tính | `tho` | 0,917 | 0,641 | 0,767 | 0,728 (0,720) |
-| Dữ liệu dày ($s = 0$) | Tuyến tính | `zscore` | 0,700 | 0,735 | 0,829 | 1,000 (0,704) |
-| Dữ liệu dày ($s = 0$) | Tuyến tính | `co_gian` | 0,705 | 0,949 | 0,961 | 1,098 (0,889) |
-| Dữ liệu dày ($s = 0$) | Logistic | `tho` | 0,712 | 0,835 | 0,756 | 0,753 (0,758) |
-| Dữ liệu dày ($s = 0$) | Logistic | `zscore` | 0,981 | 0,983 | 0,763 | 0,903 (0,954) |
-| Dữ liệu dày ($s = 0$) | Logistic | `co_gian` | 1,329 | 0,858 | 0,652 | 0,901 (0,950) |
-| Thưa 99% ($s = 0{,}99$) | Tuyến tính | `tho` (CSR) | −0,093 | −0,085 | 0,199 | 0,108 (0,116) |
-| Thưa 99% ($s = 0{,}99$) | Tuyến tính | `zscore` (dày) | 0,468 | 0,430 | 0,439 | 0,310 (0,346) |
-| Thưa 99% ($s = 0{,}99$) | Tuyến tính | `co_gian` (CSR) | −0,101 | 0,174 | 0,010 | 0,221 (0,276) |
-| Thưa 99% ($s = 0{,}99$) | Logistic | `tho` (CSR) | 0,647 | 0,658 | 0,346 | 0,346 (0,329) |
-| Thưa 99% ($s = 0{,}99$) | Logistic | `zscore` (dày) | 0,203 | 0,600 | 0,659 | 0,403 (0,410) |
-| Thưa 99% ($s = 0{,}99$) | Logistic | `co_gian` (CSR) | 0,204 | 0,548 | 0,545 | 0,427 (0,412) |
+| Tuyến tính | 0% | `tho` | 0,917 | 0,641 | 0,767 | 0,728 (0,720) |
+| Tuyến tính | 0% | `zscore` | 0,700 | 0,735 | 0,829 | 1,000 (0,704) |
+| Tuyến tính | 0% | `co_gian` | 0,705 | 0,949 | 0,961 | 1,098 (0,889) |
+| Logistic | 0% | `tho` | 0,712 | 0,835 | 0,756 | 0,753 (0,758) |
+| Logistic | 0% | `zscore` | 0,981 | 0,983 | 0,763 | 0,903 (0,954) |
+| Logistic | 0% | `co_gian` | 1,329 | 0,858 | 0,652 | 0,901 (0,950) |
+| Tuyến tính | 99% | `tho` (CSR) | −0,093 | −0,085 | 0,199 | 0,108 (0,116) |
+| Tuyến tính | 99% | `zscore` (dày) | 0,468 | 0,430 | 0,439 | 0,310 (0,346) |
+| Tuyến tính | 99% | `co_gian` (CSR) | −0,101 | 0,174 | 0,010 | 0,221 (0,276) |
+| Logistic | 99% | `tho` (CSR) | 0,647 | 0,658 | 0,346 | 0,346 (0,329) |
+| Logistic | 99% | `zscore` (dày) | 0,203 | 0,600 | 0,659 | 0,403 (0,410) |
+| Logistic | 99% | `co_gian` (CSR) | 0,204 | 0,548 | 0,545 | 0,427 (0,412) |
 
-Ba cơ chế giải thích phần chênh lệch giữa độ dốc đo được và bậc lý thuyết `1`:
+**Chi phí cố định và nhiễu đo.** Với $t(n)\approx c_0+c_1n$, độ dốc cục bộ là
+$c_1n/(c_0+c_1n)$. Khi $n$ nhỏ, chi phí gọi hàm và quản lý mảng ($c_0$) kéo độ dốc xuống.
+Trên CSR tuyến tính `tho`, số phần tử khác 0 tăng từ 555 lên 3 996, còn thời gian mỗi vòng
+GD lần lượt là 151,2, 127,6, 87,8 và 138,2 µs. Với 4 điểm, độ dốc −0,093 có sai số chuẩn
+0,177 nên chưa đủ căn cứ kết luận thời gian giảm theo $n$. Logistic còn tính `expit` và
+`logaddexp` trên đủ $n$ mẫu nên độ dốc cao hơn (GD đạt 0,647). Nhiễu lập lịch và hiệu ứng
+bộ nhớ đệm có thể góp phần làm độ dốc vượt 1 như ở GD logistic `co_gian` trên dữ liệu dày
+(1,329, sai số chuẩn 0,174).
 
-1. **Chi phí cố định khi gọi hàm ($c_0$).** Thời gian thực mỗi vòng có dạng $t(n) = c_0 + c_1 n$, trong đó $c_0$ không đổi theo $n$ (gọi hàm Python, cấp phát và kiểm tra kiểu mảng NumPy, quản lý cấu trúc `scipy.sparse`, lớp bao SciPy/`callback` và phép toán cỡ $d$ hay $md$). Độ dốc cục bộ trên thang log–log bằng $\frac{d\ln t}{d\ln n} = \frac{c_1 n}{c_0 + c_1 n} < 1$. Ở tuyến tính CSR ($s = 0{,}99$), `nnz` chỉ từ `555` đến `3 996` nên phần nhân ma trận $c_1 n$ chỉ tốn vài micro-giây, bị $c_0$ (`120`–`240 µs`) lấn át hoàn toàn làm đường cong gần như đi ngang (độ dốc sát `0`). Ngược lại, logistic tính `expit` và `logaddexp` trên đủ $n$ mẫu nên $c_1$ lớn hơn, đẩy độ dốc lên `0,65`–`0,98` ở dữ liệu dày và `0,33`–`0,66` ngay cả trên CSR.
-2. **L-BFGS dừng sớm ở trạng thái đã chuẩn hoá.** Trên bài tuyến tính `zscore` và `co_gian` ($\kappa \approx 1{,}8$), L-BFGS chạm sàn sai số máy `float64` và tự kết thúc tìm kiếm theo hướng sau `9`–`17` vòng thay vì đủ `200` vòng (`results/chi_phi.csv`). Ở vòng chạm sàn, bộ tìm kiếm thử thêm nhiều điểm làm tỉ số `so_lan_grad / so_vong` dao động theo $n$ (như dữ liệu dày `zscore` ở $n = 8\,000$ chạy `10` vòng nhưng tốn `17` lần gradient, đẩy thời gian/vòng lên `596,4 µs` và kéo độ dốc theo vòng lên `1,000`–`1,098`). Chia theo `so_lan_grad` (`350,8 µs`/lần gradient) loại bỏ nhiễu bước thử, đưa độ dốc về `0,704` và `0,889`, khớp vùng `0,70`–`0,96` của các thuật toán bậc một.
-3. **Nhiễu đo vi mô và bộ nhớ đệm CPU.** Ở $n \le 8\,000$, ma trận dày chỉ chiếm `0,4`–`3,2` MB (nằm trong bộ nhớ đệm L2/L3) và mỗi vòng chỉ dài khoảng `42`–`1 731 µs`. Dù đã đặt 1 luồng BLAS và lấy trung vị (`3` lần lặp, riêng L-BFGS `15` lần), nhiễu lập lịch hệ điều hành trên 4 điểm hồi quy vẫn gây sai số chuẩn `0,042`–`0,390`, giải thích các điểm vọt trên `1` (như GD logistic `co_gian` đạt `1,329 ± 0,174`) hay âm nhẹ quanh `0` ở vùng phẳng CSR.
+**L-BFGS dừng sớm.** Trên tuyến tính `zscore` và `co_gian`, L-BFGS chỉ chạy 9–17 vòng
+(`chi_phi.csv`), nên chi phí khởi tạo phân bổ trên ít vòng. Với `zscore` dày, $G/K$
+thay đổi từ $34/11$ ở $n=4\,000$ xuống $17/10$ ở $n=8\,000$. Vì $T/K=(T/G)(G/K)$,
+biến động của $G/K$ cũng làm hai độ dốc khác nhau. Trên dữ liệu dày, độ dốc theo vòng
+và theo lần tính gradient lần lượt là 1,000 và 0,704 với `zscore`, 1,098 và 0,889 với
+`co_gian`. Cả hai thước đo đều tính cả khởi tạo và cập nhật tham số.
 
-### 4.3. Chi phí trên dữ liệu thưa ở kích cỡ lớn và đối chiếu dự đoán mục 5
+### 4.3. Dữ liệu thưa và đối chiếu dự đoán
 
-![Hình 4: Chi phí thời gian mỗi vòng lặp theo kích cỡ mẫu n trên thang log–log](../results/h4_chi_phi_log_log.png)
+![Hình 4. Thời gian mỗi vòng theo số mẫu trên thang log–log](../results/h4_chi_phi_log_log.png)
 
-**Hiệu ứng làm dày dữ liệu thưa theo kích cỡ $n$ (`results/h4_chi_phi_log_log.png`, `results/chi_phi.csv`).** Ở bài toán tuyến tính với $s = 0{,}99$, tại cỡ lưới chính $n = 2\,000$ (`nnz = 970` so với `100 000` sau `zscore`), một lần tính gradient ở `zscore` (`81,5 µs` với GD; `191,3 µs` với Nesterov; `68,1 µs` với Adam; `109,5 µs` với L-BFGS) **không chậm hơn** dữ liệu thô CSR (`127,0`; `192,9`; `130,2`; `218,6 µs`): ở kích cỡ nhỏ, nhân ma trận dày bằng BLAS SIMD liên tục bù lại chi phí truy cập chỉ số gián tiếp và lớp bao Python của `scipy.sparse`. Tuy nhiên, khi đo mở rộng ở $n = 20\,000$ và $n = 80\,000$ (`50` vòng, ngoài miền hồi quy; tại $n = 80\,000$ CSR có `nnz = 39 969` còn `zscore` có `4 000 000` phần tử), nhánh `zscore` (nét đứt trên hình `h4`) tách vọt lên theo đường $O(n)$: mỗi lần tính gradient sau `zscore` chậm hơn dữ liệu thô CSR **`4,16`–`6,09` lần** ở các thuật toán bậc một (GD: `7 630,4` so với `1 835,0 µs`, gấp `4,16×`, và gấp `6,06×` so với `co_gian` `1 259,7 µs`; Nesterov: `11 051,0 / 2 356,1 = 4,69×`; Adam: `6 669,7 / 1 095,5 = 6,09×`; L-BFGS: `6 532,1 / 1 859,0 = 3,51×`). Trạng thái `co_gian` bảo toàn cấu trúc CSR nên giữ nguyên vùng thời gian thấp như dữ liệu thô.
+**Hình 4** cho thấy thời gian **mỗi vòng** của `zscore` (nét đứt) tăng nhanh ở hai cỡ
+mở rộng ngoài hồi quy (20 000 và 80 000 mẫu). Ở 80 000 mẫu, `tho` và `co_gian` giữ CSR
+với 39 969 phần tử khác 0, còn `zscore` xử lý 4 000 000 phần tử. Ở cỡ nhỏ, chi phí truy
+cập chỉ số CSR có thể làm mất lợi thế này.
 
-**Đối chiếu dự đoán D5.1–D5.4 trong `report/du_doan.md`:**
+Trên tuyến tính thưa 99%, `zscore` **không chậm hơn** `tho` ở 2 000 mẫu nếu tính theo
+$T/G$ (`chi_phi.csv`). Tỉ số `zscore/tho` lần lượt là 0,64×, 0,99×, 0,52× và 0,50× cho
+GD, Nesterov, Adam và L-BFGS. Ở 80 000 mẫu, các tỉ số tăng lên **4,16×, 4,69×, 6,09×
+và 3,51×**. Riêng L-BFGS, tỉ số theo vòng là 3,72×. Tổng thời gian đạt ngưỡng còn phụ
+thuộc vào số vòng.
 
-- **D5.1 (Sai về biên độ ở họ thang đo, đúng ở họ tương quan):** Dự đoán tỉ số vòng `tho/zscore` của L-BFGS chỉ `5–30×` ($r = 100$) và `20–150×` ($r = 1\,000$), nhưng thực tế (`results/khoang_tin_cay.csv`) là **`78,12×`** (tuyến tính) / **`62,02×`** (logistic) ở $r = 100$ và **`714,16×`** / **`611,22×`** ở $r = 1\,000$ — cao gấp `2,5`–`5` lần dự đoán, vì hiệu chỉnh hạng tối đa $2m = 20 < 51$ quanh $\gamma_k I$ không bao phủ kịp phổ trải đều nhiều bậc. Ngược lại, khi phổ gom cụm ở $\rho = 0{,}99$ `zscore`, L-BFGS hội tụ sau trung vị `7` vòng (tuyến tính) và `34` vòng (logistic), **đúng** dự đoán `< 30` và `< 60` vòng.
-- **D5.2 (Đúng):** Ở $n = 2\,000$, dữ liệu dày `tho` (`200` vòng đủ), thời gian mỗi vòng của L-BFGS gấp **`2,29×`** GD trên tuyến tính (`127,3 / 55,7 µs`, nằm trong khoảng `2–5×` dự đoán) và giảm xuống **`1,37×`** trên logistic (`265,2 / 194,1 µs`, đúng dự đoán tỉ số ở logistic nhỏ hơn tuyến tính); đồng thời hiện tượng dừng sớm đẩy thời gian/vòng ở `zscore` tuyến tính lên `228,6 µs` diễn ra đúng như cảnh báo rủi ro trong D5.2.
-- **D5.3 (Đúng chiều `< 1`, lệch thấp hơn ở CSR tuyến tính):** Độ dốc dữ liệu dày của GD, Nesterov, Adam hầu hết nằm trong `0,641`–`0,983` (khớp khoảng `0,6–0,95`), còn CSR tuyến tính thực tế phẳng hơn dự đoán (`-0,101` đến `0,199` so với `0,1–0,5`) do $c_0$ của `scipy.sparse` chiếm ưu thế tuyệt đối khi `nnz` dưới `4 000`.
-- **D5.4 (Đúng):** Bộ nhớ làm việc cấp phát thêm của cả bốn thuật toán ở $n = 2\,000$ nằm trong khoảng `50`–`114` KB, và tỉ số đỉnh giữa L-BFGS với GD chỉ là **`1,60×`** (tuyến tính) và **`1,37×`** (logistic), khớp dự đoán dưới `2–3×`.
+**Đối chiếu mục 5 của `du_doan.md`** (tuyến tính trước, logistic sau).
+
+- **D5.1 đúng về thứ tự, đánh giá thấp mức giảm số vòng.** Ở $r=100$, L-BFGS nhạy hơn
+  Adam và ít nhạy hơn cả Nesterov lẫn GD. Trung bình nhân tỉ số vòng `tho/zscore` theo
+  cặp hạt (`khoang_tin_cay.csv`) đạt 78,12× và 62,02× ở $r=100$, 714,16× và 611,22×
+  ở $r=1\,000$, vượt dự đoán 5–30× và 20–150×. Ở $\rho=0{,}99$, trung vị 7 và 34 vòng
+  sau `zscore` đều dưới các ngưỡng dự đoán 30 và 60 vòng.
+- **D5.2 đúng với L-BFGS.** Ở cấu hình gốc `tho`, $n=2\,000$, thời gian mỗi vòng của
+  L-BFGS gấp 2,285 lần GD trên tuyến tính (dự đoán 2–5 lần) và 1,37 lần trên logistic.
+  **Sai với Adam và Nesterov** trên tuyến tính vì hai tỉ số 2,23× và 2,26× vượt
+  dự đoán 1,05–1,5× và 1,2–1,8×.
+- **D5.3 đúng một phần.** Trên dữ liệu dày, 14/18 độ dốc của GD, Nesterov và Adam thuộc
+  khoảng 0,6–0,95. Với L-BFGS tuyến tính dày, chỉ `tho` nằm trong khoảng 0,3–0,8.
+  Trên CSR `tho`, 2/4 độ dốc tuyến tính đạt dự đoán 0,1–0,5 và cả 4 độ dốc logistic
+  đạt dự đoán 0,3–0,8.
+- **D5.4 đúng ở $n=2\,000$, chưa kiểm chứng được độ dốc bộ nhớ.** Trên cấu hình gốc
+  `zscore`, đỉnh bộ nhớ làm việc của L-BFGS gấp 1,60 và 1,37 lần GD, dưới mức dự đoán
+  2–3 lần. Nhóm chỉ đo `bo_nho_byte` bằng `tracemalloc` ở hạt 0, tối đa 50 vòng
+  và một cỡ mẫu.
 
 ## 5. Ưu điểm và nhược điểm
 
