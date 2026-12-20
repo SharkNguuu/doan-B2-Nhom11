@@ -160,6 +160,34 @@ def _nap_run_all():
     return mod
 
 
+@pytest.mark.parametrize("so_vong, hoi_tu, ket_thuc", [
+    (19, False, "dung_som"),
+    (20, False, "cham_tran"),
+    (20, True, "hoi_tu"),
+])
+def test_bang_ket_qua_phan_loai_trang_thai_dung(so_vong, hoi_tu, ket_thuc):
+    mod = _nap_run_all()
+    ch = doc_cau_hinh("config.yaml")
+    ch["thuat_toan"]["dung"]["tran_vong_lap"] = 20
+    luoi = pd.DataFrame([{
+        "ma_cau_hinh": "td=100|tq=0|th=0|lt=0",
+        "mo_hinh": "tuyen_tinh",
+        "trang_thai": "tho",
+        "thuat_toan": "lbfgs",
+        "hat_giong": 0,
+        "n": 2000,
+        "so_vong": so_vong,
+        "so_lan_grad": 25,
+        "thoi_gian_s": 0.01,
+        "bo_nho_byte": None,
+        "hut_cuoi": 1e-7 if hoi_tu else 1e-3,
+        "hoi_tu": hoi_tu,
+    }])
+
+    kq = mod.bang_ket_qua(ch, luoi, None)
+    assert f"ket_thuc={ket_thuc}," in kq.loc[0, "ghi_chu"]
+
+
 def test_bang_ket_qua_du_7_cot_va_ghi_chu_khong_phu_thuoc_thoi_gian():
     mod = _nap_run_all()
     ch = doc_cau_hinh("config.yaml")
@@ -219,5 +247,7 @@ def test_bang_ket_qua_du_7_cot_va_ghi_chu_khong_phu_thuoc_thoi_gian():
     assert "ket_thuc=hoi_tu" in kq1.loc[0, "ghi_chu"]
     assert "Tran Ngoc Thong" in kq1.loc[1, "ghi_chu"]
     assert "ket_thuc=cham_tran" in kq1.loc[1, "ghi_chu"]
+    assert "che_do=chi_dem," in kq1.loc[2, "ghi_chu"]
+    assert "ket_thuc=" not in kq1.loc[2, "ghi_chu"]
     cot_xac_dinh = [c for c in mod.COT_BAT_BUOC if c not in ("thoi_gian_s", "bo_nho_byte")]
     pd.testing.assert_frame_equal(kq1[cot_xac_dinh], kq2[cot_xac_dinh])
