@@ -261,6 +261,46 @@ tối ưu.
 
 ## 5. Ưu điểm và nhược điểm
 
+<!-- Phụ trách: Thiên. -->
+
+### 5.1. Adam: cơ chế và điều cần kiểm chứng
+
+Với g_t = ∇f(θ_{t−1}), mọi phép toán theo từng toạ độ:
+
+m_t = β₁m_{t−1} + (1 − β₁)g_t,  v_t = β₂v_{t−1} + (1 − β₂)g_t²,
+m̂_t = m_t/(1 − β₁ᵗ),  v̂_t = v_t/(1 − β₂ᵗ),  θ_t = θ_{t−1} − α·m̂_t/(√v̂_t + ε).
+
+Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10⁻⁸ giữ cố định, nhóm không khảo sát ảnh hưởng của nó (xem mục 8). Hiệu chỉnh bias (chia 1 − βᵗ) bù cho việc m, v khởi tạo bằng 0 nên bị kéo về 0 ở các vòng đầu. Cài đặt dùng gradient đầy đủ (tất định), nên mọi dao động quanh nghiệm đến từ bước học cố định chứ không phải từ nhiễu lấy mẫu.
+
+**Chọn bước học.** α được dò trên lưới {10⁻³, 10⁻², 10⁻¹, 1}, riêng cho từng trạng thái, cùng lưới và cùng trần vòng, trên hạt giống riêng (999) không dùng lại để đánh giá. Tiêu chí: trong các bước hội tụ lấy bước có ít vòng nhất; nếu không bước nào hội tụ thì lấy bước có độ hụt cuối nhỏ nhất. Ở z-score, 21/22 trường hợp chọn 0,1 (riêng tuyến tính ở ρ = 0,99 chọn 0,01), đúng dự đoán D4.5. Vì mỗi trạng thái được dò bước riêng, tỉ số thô/z-score của Adam so sánh hai trạng thái đã được tinh chỉnh tốt nhất trên lưới. Tiêu chí có hai điểm yếu: 7/66 trường hợp chọn rơi vào biên lưới (5 lần 10⁻³, 2 lần 1), tất cả ở trạng thái thô hoặc co giãn, nên lưới có thể chưa đủ rộng ở hai phía; và bước chọn trên một hạt giống có thể không tối ưu cho các hạt giống khác.
+
+**Vì sao Adam ít nhạy thang đo hơn GD.** Nhân gradient của toạ độ j với hằng số c_j làm tử m̂_j và mẫu √v̂_j cùng nhân c_j, nên bước không đổi (khi ε đủ nhỏ). Ở vòng đầu (k = 1) có m̂ = g và v̂ = g², nên bước là α·g/(|g| + ε) ≈ α·sign(g): mọi toạ độ dịch cỡ α bất kể gradient lớn hay nhỏ. Chia cho √v̂_j là một tiền điều kiện **đường chéo**, có tác dụng gần như chia mỗi cột cho σ_j. Nhưng Adam không bất biến theo cách tham số hoá: bước mỗi toạ độ cỡ α trong không gian w, còn w*_j ∝ 1/σ_j. Ở dữ liệu thô, cột có σ lớn có w* rất nhỏ nên bước α dễ vượt nghiệm; vì vậy thô vẫn chậm hơn z-score một chút (dự đoán D4.1).
+
+**Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên κ ≈ (1 + 49ρ)/(1 − ρ) không đổi (D2.2). Sau z-score, số vòng trung vị của Adam (tuyến tính) vẫn tăng 126 → 131 → 278 → 2354 khi ρ = 0; 0,5; 0,9; 0,99, đúng phần chính của D4.2. Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng ρ_eff = m²/(1 + m²) (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
+
+**Một hành vi chỉ có ở Adam.** *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số m̂/√v̂ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
+
+**Kiểm chứng** (Adam, tuyến tính; khoảng tin cậy 95%):
+
+| Họ | Quan sát (thô → z-score) | So với dự đoán |
+| --- | --- | --- |
+| Thang đo r = 100 | 218 → 126 vòng, tỉ số 1,90 [1,04; 3,49] | Đúng chiều: Adam kém nhạy hơn GD rất nhiều (GD ≥ 1434). Nhỏ hơn D4.1: cả họ thang đo chỉ 1,0–8,0, dự đoán vài đến vài chục lần |
+| Tương quan ρ = 0,9 | 1914 → 278 vòng, tỉ số 6,32 [5,21; 7,67] | Ở mép trên của D4.2 (dự đoán hai trạng thái gần nhau, cỡ 1–vài lần) |
+| Lệch tâm m = 10 | thô chạm trần cả 5 hạt → 123 vòng, tỉ số ≥ 81 | Đúng D4.3: bị ảnh hưởng mạnh, z-score sửa được |
+
+Ở r = 100, tuyến tính, khoảng tin cậy chỉ vừa vượt 1, nên z-score giúp Adam rất ít ở cấu hình này; ở r = 1000, logistic, tỉ số là 8,0 [2,9; 22,3], không còn là rất ít. Kết quả ρ = 0,9 nằm ở mép trên của dự đoán D4.2: tiền điều kiện đường chéo đã xử lý thang đo nên hai trạng thái được dự đoán gần nhau, nhưng tỉ số tăng từ 1,90 (ρ = 0) lên 6,32. Nhóm chưa kết luận được nguyên nhân. Một khả năng, chưa kiểm chứng, là ở dữ liệu thô Adam bị buộc chọn bước α nhỏ hơn (do tham số hoá, w*_j ∝ 1/σ_j), nên chậm hơn z-score nhiều hơn khi bài toán đã khó vì tương quan.
+
+### 5.2. Bảng ưu và nhược điểm của bốn thuật toán
+
+Số vòng là trung vị 5 hạt giống ở cấu hình gốc (r = 100), hồi quy tuyến tính, lấy từ `ket_qua.csv`; các số tổng hợp theo cả lưới được ghi rõ.
+
+| Thuật toán | Ưu điểm | Nhược điểm |
+| --- | --- | --- |
+| GD | Đơn giản, 1 lần f_va_grad mỗi vòng; ở z-score cần 7 vòng. | Nhạy thang đo nhất: ở dữ liệu thô chạm trần ở 9/11 cấu hình, tỉ số thô/z-score ≥ 1434. |
+| Nesterov | Số vòng ∝ √κ: z-score 5 vòng, thô 850 vòng (GD thô chạm trần). | Cần L, μ; với logistic ở dữ liệu thô, dùng μ tại nghiệm giảm 28% số vòng (1301 → 939), nên cách chọn μ ảnh hưởng đáng kể. |
+| Adam | Ít nhạy thang đo: tỉ số thô/z-score 1,90 so với ≥ 1434 của GD. | Bước cố định: chạm trần 31/330 lượt (cả lưới), độ hụt cuối trung vị của các lượt đó 0,012, tức còn rất xa ngưỡng 10⁻⁶; chậm nhất ở z-score: 126 vòng so với 4 của L-BFGS. |
+| L-BFGS | Ít vòng nhất ở z-score: 4 vòng (thô: 329). | Mỗi vòng ở z-score tốn thời gian gấp 2,6 lần GD, thêm khoảng 30 KB bộ nhớ làm việc. |
+
 ## 6. Bảng quyết định và thí nghiệm nghịch
 
 > **Số liệu chạy thử** từ PR #15 (`99251da`). Sau khi gộp PR, nhóm sẽ
@@ -311,6 +351,34 @@ trừ tâm khi lệch nhiều, nhưng chưa đủ để xác nhận mốc $m=3$ 
 trước khi lấy trung vị `so_vong` theo cấu hình, mô hình, trạng thái và thuật toán.
 
 ## 7. Định lượng bất định
+
+### 7.1. Phương pháp và giả định
+
+Mỗi cấu hình chạy k = 5 hạt giống. Với hạt giống i, T_i và M_i là số vòng ở trạng thái thô và z-score trên **cùng một bộ dữ liệu**, nên hai số ghép cặp. Đặt d_i = ln(T_i/M_i); khoảng tin cậy 95% cho log tỉ số là d̄ ± t_{0,975;k−1}·s/√k, rồi lấy mũ hai đầu (`khoang_tin_cay_log_ti_so`; kiểm tra tay trong `tests/test_khoang_tin_cay.py`: d = [1, 2, 3] cho nửa độ rộng 2,484138). Dùng log vì tỉ số có tính nhân; ghép cặp vì cùng hạt giống thì dao động chung bị khử; dùng t vì k nhỏ: t_{0,975;4} = 2,776 so với z = 1,96, nên khoảng z hẹp hơn khoảng 29% và phủ thiếu. Cùng cách tính được áp cho thời gian. Giả định: các d_i độc lập và xấp xỉ chuẩn; s ước lượng từ chỉ 5 số (4 bậc tự do); số vòng nguyên và nhỏ (5–7 vòng ở z-score) làm d_i rời rạc; hạt giống chỉ bao phủ dao động của dữ liệu và khởi tạo, không bao phủ nhiễu đo thời gian.
+
+### 7.2. Kiểm tra độ phủ
+
+Nhóm dựng lại khoảng 40 lần, mỗi lần 5 hạt giống mới, và đếm số khoảng chứa giá trị đối chứng (trung bình log tỉ số trên 60 hạt giống riêng, tách khỏi các hạt giống dựng lại). Kiểm tra chạy trên GD, hồi quy tuyến tính, họ thang đo ở r = 10, nơi GD ở dữ liệu thô không chạm trần (ở r ≥ 100 thì chạm trần, mục 1.3). Độ phủ thực nghiệm: 39/40 = 97,5% (dự đoán D7.3: khoảng 0,90). Sai số lấy mẫu của chính độ phủ là √(0,95·0,05/40) ≈ 0,034, nên 97,5% cách mức danh nghĩa 0,95 chưa đến một sai số chuẩn: không có bằng chứng khoảng phủ thiếu hay phủ thừa. D7.3 dự đoán sai chiều (phủ thiếu). Kiểm tra này không bao phủ Adam (cần bước học đã chọn riêng cho từng trạng thái) và không bao phủ các cấu hình có chạm trần.
+
+### 7.3. Chạm trần và các giới hạn của khoảng
+
+Số vòng ghi nhận khi chạm trần là mức trần, không phải số vòng thật (mục 1.3). Nhóm chỉ tính khoảng trên các cặp mà **cả hai** trạng thái hội tụ (`so_cap_dung`); số cặp bị loại ghi ở `so_cap_cham_tran`. Nếu trạng thái thô chạm trần còn z-score hội tụ, tỉ số chỉ là cận dưới và được báo "≥ X lần" ở `ti_so_vong_can_duoi` (`la_can_duoi = True`); nếu chính z-score chạm trần thì cặp bị bỏ hẳn. Nhóm không dùng Kaplan–Meier hay Tobit.
+
+Cách này có hai hệ quả. Thứ nhất, khi chỉ một phần hạt giống chạm trần, khoảng chỉ gồm các hạt giống hội tụ nhanh, nên **lệch xuống** chứ không chỉ hẹp; vì vậy ở các tổ hợp có `so_cap_cham_tran > 0` khoảng chỉ mang tính tham khảo. Thứ hai, khi `so_cap_dung` còn ít, hệ số t tăng rất mạnh (4,30 với 3 cặp, 12,71 với 2 cặp) và khoảng rộng đến mức ít cho biết gì; với dưới 2 cặp khoảng là NaN (ở 28/88 tổ hợp cấu hình × mô hình × thuật toán). Ngoài ra, bảng có 60 khoảng tính được nên ở mức 95% kỳ vọng khoảng 3 khoảng không phủ giá trị thật dù mọi giả định đúng.
+
+### 7.4. Kết quả
+
+Thuật toán có khoảng rộng nhất ở trung vị là Adam, với nửa độ rộng log trung vị 0,19 (tức khoảng ±21% quanh tỉ số). D7.2 đúng về thứ hạng nhưng sai về độ lớn: dự đoán nửa độ rộng 0,02–0,1. Khoảng rộng nhất toàn bảng lại là của Nesterov, logistic, độ thưa 0,99: tỉ số 22,8, khoảng [4,1; 127,6]. Ở dòng này `so_cap_dung` = 5 nên hệ số t là 2,776 (không phải do k nhỏ); độ rộng phản ánh dao động thật giữa các hạt giống (s ≈ 1,4 trên thang log, tức một độ lệch chuẩn tương ứng hệ số khoảng 4).
+
+| Cấu hình | Thuật toán | Tỉ số thô/z-score | Khoảng 95% |
+| --- | --- | --- | --- |
+| r = 100, tuyến tính | Adam | 1,90 | [1,04; 3,49] |
+| ρ = 0,9, tuyến tính | Adam | 6,32 | [5,21; 7,67] |
+| Lệch tâm 10, tuyến tính | Adam | ≥ 81 | không tính được (thô chạm trần cả 5 hạt) |
+| Độ thưa 0,99, logistic | Nesterov | 22,8 | [4,1; 127,6] (k = 5) |
+| r = 100, tuyến tính | GD | ≥ 1434 | không tính được (thô chạm trần) |
+
+Kết luận "z-score giúp ít hay nhiều" chỉ nêu khi khoảng không chứa 1.
 
 ## 8. Hạn chế, dự đoán sai và điều sẽ làm khác
 
