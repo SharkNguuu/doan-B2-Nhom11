@@ -303,9 +303,6 @@ Số vòng là trung vị 5 hạt giống ở cấu hình gốc (r = 100), hồi
 
 ## 6. Bảng quyết định và thí nghiệm nghịch
 
-> **Số liệu chạy thử** từ PR #15 (`99251da`). Sau khi gộp PR, nhóm sẽ
-> chạy lại trên `main` để chốt số liệu.
-
 ### 6.1. Chọn thuật toán theo đặc tính đo được
 
 Bảng xét hồi quy tuyến tính ($n=2\,000$, $d=50$). Mỗi dòng thay một đặc tính
@@ -322,9 +319,13 @@ hàm và L-BFGS có thể thử nhiều bước trong một vòng.
 | Dữ liệu dày, độ lệch tâm đo được 10,30 | Z-score trước khi tối ưu | **Mặc định chỉ co giãn là sai.** Nesterov chạm trần cả 5 hạt, còn sau z-score chỉ cần 5 vòng. |
 
 Ở độ thưa 99,01%, nếu chỉ cần giữ các số 0 (dạng CSR), Nesterov sau co giãn
-cần 6 vòng, bằng khi dùng z-score. Trái dự đoán D6.2, ở cỡ này Adam đạt
-ngưỡng nhanh hơn với z-score ở đa số hạt. Thời gian trung vị là 7,49 ms
-với z-score và 9,26 ms với dữ liệu thô, chưa tính tiền xử lý.
+cần 6 vòng, bằng khi dùng z-score.
+
+Với Adam ở $n=2\,000$, thời gian trung vị để đạt ngưỡng là 16,20 ms với
+z-score và 13,17 ms với dữ liệu thô, chưa tính tiền xử lý. Z-score chỉ
+nhanh hơn ở 2/5 hạt. Trung bình nhân của 5 tỉ số thời gian thô/z-score
+là 0,758. Khoảng tin cậy 95% $[0{,}445; 1{,}293]$ chứa 1,
+nên không thấy chênh lệch rõ về thời gian. Kết quả chưa ủng hộ dự đoán D6.2.
 
 ### 6.2. Thí nghiệm nghịch — Khi nào chỉ co giãn không đủ?
 
