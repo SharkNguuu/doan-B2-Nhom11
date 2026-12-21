@@ -403,50 +403,35 @@ trước khi lấy trung vị `so_vong` theo cấu hình, mô hình, trạng th�
 
 ## 8. Hạn chế, dự đoán sai và điều sẽ làm khác
 
-<!-- Phụ trách: Vũ Văn Thắng. Đối chiếu report/du_doan.md với results/ chốt 19/12.
-     Nguồn: chi_tiet_luoi.csv, khoang_tin_cay.csv, nesterov_anh_huong_mu.csv, do_phu.csv.
-     D5.1–D5.4 và D6.1, D6.3 còn được đối chiếu ở mục 4. -->
+<!-- Vũ Văn Thắng. Đối chiếu du_doan.md với chi_tiet_luoi.csv, khoang_tin_cay.csv, nesterov_anh_huong_mu.csv và do_phu.csv. -->
 
 ### 8.1. Dự đoán nào sai và vì sao?
 
 Ở cấu hình gốc, tỉ số vòng `tho/zscore` giảm theo thứ tự **GD > Nesterov > L-BFGS > Adam**
-trên cả hai mô hình (D8.1). Ngay cả cận dưới của GD cũng vượt tỉ số của Nesterov.
-Xu hướng của $\kappa$ phù hợp với D2.1–D2.3. Với Nesterov logistic sau `zscore`, dùng $\mu$
-tại nghiệm thay cho giá trị ban đầu giúp giảm số vòng trung vị từ 12 xuống 8 (D3.3).
+trên cả hai mô hình (D8.1). Xu hướng của $\kappa$ phù hợp với D2.1–D2.3.
+Các cặp số ghi theo thứ tự **tuyến tính / logistic**.
 
-**D3.2 đánh giá thấp tỉ số vòng của Nesterov.** Trên tuyến tính ở $r=10$, $100$ và
-$1\,000$, căn bậc hai của tỉ số $\kappa$ (`tho/zscore`) cho 7,72×, 75,58× và 772,22×.
-Tỉ số vòng thực tế đạt 15,31×, 163,33× và 1 399,48× (trung bình nhân trên 5 cặp hạt).
-Cận theo $\sqrt{\kappa}$ mô tả trường hợp xấu nhất của từng lần chạy. Sau `zscore`,
-trung vị chỉ còn 5 vòng ở cả ba mức nên tỉ số nhạy với chênh lệch một vòng.
+| Dự đoán | Kết quả và giải thích |
+|---|---|
+| **D2.4** GD cần 20–30 vòng sau `zscore`. | Trung vị chỉ 7 / 13–17 vòng trong họ thang đo. Với tuyến tính, độ hụt hàm trên từng hướng giảm theo bình phương hệ số co (mục 3.2). |
+| **D3.1–D3.2** Nesterov thô chạm trần ở $r=1\,000$. Tỉ số vòng xấp xỉ căn bậc hai của tỉ số $\kappa$. | Cả 5 hạt hội tụ, trung vị 7 478 / 8 136 vòng. Trên tuyến tính, tỉ số vòng đạt 1 399,48× so với 772,22× dự đoán (trung bình nhân 5 cặp hạt). Cận theo $\sqrt{\kappa}$ mô tả trường hợp xấu nhất của từng lượt. |
+| **D3.3–D3.4** Nesterov và độ chính xác của nghiệm logistic. | Dùng $\mu$ tại nghiệm giảm trung vị từ 12 xuống 8 vòng sau `zscore` (mục 2.2). Trên hệ gốc, 23/55 nghiệm có chuẩn vô cùng của gradient vượt $10^{-10}$. Lệch tâm có thể khuếch đại gradient (mục 3.1). |
+| **D4.1–D4.2** Adam ít nhạy với chuẩn hoá hơn GD. | Trong họ thang đo, tỉ số vòng `tho/zscore` chỉ đạt 1,00–1,90× trên tuyến tính nhưng lên tới **8,0×** trên logistic ở $r=1\,000$ (khoảng tin cậy 95% [2,9–22,3]). Ở $\rho=0{,}9$, tỉ số tuyến tính đạt 6,32× (mục 5.1). |
+| **D5.1** L-BFGS cần nhiều lần tính gradient mỗi vòng hơn ở `tho`. | Với $r=1\,000$, trung vị $G/K$ trên tuyến tính lại thấp hơn ở `tho` (1,065 so với 1,25). Sau `zscore`, tính thêm gradient ban đầu khiến 4 vòng cần ít nhất 5 gradient. |
+| **D6.2** Z-score làm tăng tổng thời gian Adam ở độ thưa 99%. | Ở 2 000 mẫu, tỉ số thời gian `tho/zscore` là 0,758 / 1,071. Cả hai khoảng tin cậy 95% đều chứa 1 nên chưa thể kết luận tổng thời gian tăng. |
+| **D7.1** Trung vị tỉ số vòng Nesterov giữa hai mô hình chênh tối đa 2 lần. | Ở độ thưa 99%, hai trung vị 126,83× và 26,48× chênh 4,79 lần. Sau `zscore`, trung vị số vòng tăng từ 6 lên 43 khi chuyển sang logistic. |
 
-**D5.1 đúng ở tương quan cao.** Với $\rho=0{,}99$, L-BFGS sau `zscore` cần trung vị
-7 / 34 vòng, dưới 30 / 60 vòng như dự đoán. Khi lệch tâm bằng 10, L-BFGS thô chạm trần
-ở 4/5 và 2/5 hạt. Các cặp số ghi theo thứ tự **tuyến tính / logistic**.
-
-| Dự đoán | Kết quả đo | Giải thích |
-|---|---|---|
-| **D2.4** GD cần 20–30 vòng sau `zscore`. | Trung vị 7 / 13–17 vòng trong họ thang đo. | Với tuyến tính, độ hụt hàm theo từng hướng giảm theo bình phương hệ số co của sai số (mục 3.2). |
-| **D3.1** Nesterov thô cần 1 400 vòng ở $r=100$, chạm trần ở $r=1\,000$. | Cả 5 hạt hội tụ. Trung vị lần lượt là 850 / 939 và 7 478 / 8 136 vòng. | Cận trường hợp xấu nhất bỏ qua việc các hướng có độ cong nhỏ đóng góp ít vào độ hụt hàm. |
-| **D3.4** Chuẩn vô cùng của gradient logistic tại nghiệm đối chứng không quá $10^{-10}$. | Trên hệ gốc, 23/55 nghiệm vượt ngưỡng, lớn nhất $1{,}97\times10^{-6}$. | Đổi về hệ gốc có thể khuếch đại gradient khi lệch tâm lớn. Sai lệch ước tính của $f^*$ vẫn nhỏ (mục 3.1). |
-| **D4.1–D4.2** Tỉ số vòng `tho/zscore` của Adam đạt vài đến vài chục lần ở họ thang đo, chỉ vài lần ở họ tương quan. | Tuyến tính đạt 1,00–1,90× ở họ thang đo. Với $\rho=0{,}9$, tỉ số là 6,32× và ít nhất 20,56×. | Adam điều chỉnh từng toạ độ nên khó khử tương quan. Cận dưới của logistic tính cả 3/5 lượt thô chạm trần. |
-| **D5.1** Với $r=1\,000$, L-BFGS có $G/K$ khoảng 1,2–2,5 ở `tho` và 1,0–1,2 ở `zscore`. | Trung vị 5 hạt ở `tho` thấp hơn ở `zscore` trên cả tuyến tính (1,065 so với 1,25) và logistic (1,063 so với 1,20). | $G$ tính cả gradient ban đầu. Chỉ cần thêm một gradient mỗi vòng trong 4 vòng thì $G/K=5/4$. |
-| **D6.2** Z-score làm tăng tổng thời gian Adam ở độ thưa 99%. | Ở 2 000 mẫu, `tho/zscore` đạt 0,758 [0,445–1,293] và 1,071 [0,678–1,692]. | Hai khoảng 95% chứa 1 nên chưa thể kết luận tổng thời gian tăng. Mức 6,09× ở mục 4.3 là tỉ số `zscore/tho` của $T/G$ ở 80 000 mẫu. |
-| **D7.1** Trung vị tỉ số vòng Nesterov theo hạt chênh tối đa 2 lần giữa hai mô hình. | Đúng ở $r=100$ và $r=1\,000$. Với độ thưa 99%, hai trung vị 126,83× và 26,48× chênh 4,79 lần. | Từ tuyến tính sang logistic, trung vị số vòng tăng từ 6 lên 43 sau `zscore`, còn trên dữ liệu thô từ 761 lên 1 705. |
-| **D7.2** Nửa độ rộng khoảng 95% của log tỉ số vòng là 0,02–0,10. | Sau khi bỏ cấu hình lặp, trung vị theo thuật toán là 0,108–0,191. Adam có trung vị cao nhất. | Khoảng rộng nhất thuộc về Nesterov logistic thưa 99% (nửa độ rộng 1,722). Sau `zscore`, số vòng dao động từ 22 đến 1 553. |
-| **D7.3** Độ phủ 85–95%. | 39/40 khoảng chứa giá trị tham chiếu (97,5%). | Chênh 2,5 điểm phần trăm so với 95%, dưới một sai số chuẩn mô phỏng (3,4 điểm). Chưa thể kết luận phủ thừa. |
+Mục 4 phân tích chi phí (D5.1–D5.4, D6.1, D6.3). Mục 5.1 giải thích kết quả của Adam (D4.3–D4.5).
+D7.2 đánh giá thấp độ rộng khoảng tin cậy (mục 7.4). Độ phủ 39/40 vượt dự đoán D7.3
+nhưng vẫn phù hợp với mức 95% khi xét sai số lấy mẫu (mục 7.2).
 
 ### 8.2. Hạn chế và điều sẽ làm khác
 
-Sau khi bỏ các dòng lặp, 28/88 tổ hợp cấu hình, mô hình và thuật toán thiếu khoảng tin cậy
-hai phía vì có dưới 2 cặp cùng hội tụ. Trong đó, 26 tổ hợp còn cận dưới. Riêng GD ở
-$\rho=0{,}99$ trên cả hai mô hình, `tho` và `zscore` đều chạm trần ở mọi hạt.
-
 | Hạn chế | Nếu thực hiện lại |
 |---|---|
-| **Trần 10 000 vòng.** Có 208 trên 1 320 lượt chạm trần, riêng GD thô là 90/110. | So sánh độ hụt khi các thuật toán đã thực hiện cùng số phép nhân ma trận–vector. |
-| **Phạm vi.** Dữ liệu tổng hợp, 5 hạt. Chỉ kiểm tra độ phủ cho GD tuyến tính ở $r=10$. Chưa xác nhận các mốc $r=30$, $m=3$ (D8.2). | Thử dữ liệu thưa thực tế, thêm mức quanh hai mốc, tăng số hạt và kiểm tra độ phủ gần trần. |
-| **Tham số.** Adam thô chạm trần cả 5 hạt ở $m=10$ trên cả hai mô hình (D4.3–D4.4). Ở họ thang đo với $r\ge100$, bước chọn trên dữ liệu thô nhỏ hơn sau `zscore` (D4.5). | Mở rộng lưới vì 7/66 bước học nằm ở biên. So bước chung với bước dò riêng cho Adam. Thử nhiều độ dài lịch sử L-BFGS. |
-| **Chi phí.** Đo trên một máy, chưa tính chuẩn hoá và dò bước. `tracemalloc` chỉ đo ở hạt 0, tối đa 50 vòng. | Đo riêng tiền xử lý và bộ nhớ đỉnh theo $n$. Ghi lý do SciPy dừng L-BFGS và số bước thử trong từng lần tìm kiếm dọc hướng. |
+| **Trần 10 000 vòng.** Có 208 trong 1 320 lượt chạm trần, riêng GD thô là 90/110. 28/88 tổ hợp thiếu cặp cùng hội tụ để lập khoảng tin cậy hai phía (mục 7.3). | So sánh độ hụt khi các thuật toán dùng cùng số phép nhân ma trận–vector. |
+| **Phạm vi.** Dữ liệu tổng hợp, 5 hạt mỗi cấu hình. Chưa kiểm chứng các mốc $r=30$ và $m=3$ (D8.2). | Thử dữ liệu thưa thực tế, thêm mức quanh hai mốc và tăng số hạt. |
+| **Tham số.** Với Adam, nhóm giữ cố định $\varepsilon=10^{-8}$ và chưa khảo sát ảnh hưởng của $\varepsilon$. Có 7/66 lần chọn bước học ở biên lưới (mục 5.1). | Khảo sát $\varepsilon$, mở rộng lưới bước học và thử nhiều độ dài lịch sử L-BFGS. |
+| **Chi phí.** Nhóm đo trên một máy, chưa tính chuẩn hoá và dò bước học. Bộ nhớ đỉnh chỉ đo ở $n=2\,000$. | Đo riêng tiền xử lý, đo bộ nhớ theo $n$ và ghi lý do L-BFGS dừng sớm. |
 
 <!-- KẾT QUẢ CHÍNH: results/h3_ket_qua_chinh_ti_so.png (đánh dấu rõ trong mục được chọn). -->

@@ -49,7 +49,7 @@ Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 | Lệnh | Thời gian | Nguồn |
 |---|---:|---|
 | `python scripts/run_all.py --config config.yaml` | 605,9 giây | [Nhật ký lần chạy chốt ngày 19/12](results/nhat_ky.log), Python 3.13.0, một luồng BLAS |
-| `pytest -q` | 10,7 giây | Lần đo trước đó với 63 kiểm thử trên Windows, Python 3.13.17, AMD Ryzen 5 7535HS |
+| `pytest -q` | 6,8 giây | 66 kiểm thử thành công trên Windows, Python 3.13.17 |
 
 Thời gian chạy toàn bộ đã gồm thí nghiệm mở rộng trên dữ liệu thưa ở 20 000 và 80 000 mẫu.
 Giới hạn của đề là 15 phút cho `run_all.py` và 3 phút cho `pytest -q`.
