@@ -105,9 +105,9 @@ luồng để thứ tự cộng cố định. Hai lần chạy cho `ket_qua.csv`
 **GD > Nesterov > L-BFGS > Adam** trên cả hai mô hình. Thứ tự này phản ánh độ nhạy với
 chuẩn hoá. Để chọn thuật toán chạy nhanh nhất, cần so thời gian tuyệt đối trên cùng dữ liệu.
 
-![Hình 3. Tỉ số thô trên z-score theo số vòng và thời gian ở bốn họ dữ liệu](results/h3_ket_qua_chinh_ti_so.png)
+![Kết quả chính. Tỉ số thô trên z-score theo số vòng và thời gian ở bốn họ dữ liệu](results/h3_ket_qua_chinh_ti_so.png)
 
-Hình 3 so sánh dữ liệu thô (`tho`) với dữ liệu đã trừ trung bình và chia cho độ lệch chuẩn
+Hình trên (Hình 2 của báo cáo) so sánh dữ liệu thô (`tho`) với dữ liệu đã trừ trung bình và chia cho độ lệch chuẩn
 (`zscore`). **Tỉ số lớn hơn 1 nghĩa là z-score giúp giảm số vòng hoặc thời gian tối ưu.**
 Hàng trên biểu diễn số vòng, hàng dưới biểu diễn thời gian. Tam giác rỗng đánh dấu cận dưới.
 
