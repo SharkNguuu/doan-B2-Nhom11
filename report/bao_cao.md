@@ -1,5 +1,9 @@
 # Chuẩn hoá đặc trưng đổi điều gì — Báo cáo đồ án B2
 
+**Nhóm 11** · Môn Phương pháp số cho Khoa học Dữ liệu
+
+Trần Ngọc Thông · Đồng Thanh Tuấn · Lương Trọng Thiên · Vũ Văn Thắng
+
 <!-- Tối đa 12 trang. Mục 3 + 4 + 5 >= một nửa số trang. Mọi con số phải tìm được trong results/. -->
 
 ## 1. Bài toán, dữ liệu và sự thật đối chứng
@@ -9,11 +13,13 @@
 
 ### 1.1. Bài toán
 
-Cho X ∈ ℝ^(n×d) (n = 2000, d = 50) và nhãn y, ta cực tiểu
+Cho $X\in\mathbb{R}^{n\times d}$ ($n=2\,000$, $d=50$) và nhãn $y$, ta cực tiểu
 
-f(w, b) = (1/n) Σᵢ ℓ(xᵢᵀw + b, yᵢ) + (λ/2)‖w‖²,  λ = 10⁻⁴,
+$$
+f(w,b)=\frac1n\sum_{i=1}^{n}\ell(x_i^\top w+b,\,y_i)+\frac{\lambda}{2}\Vert w\Vert_2^2,\qquad \lambda=10^{-4},
+$$
 
-với ℓ(z, y) = ½(z − y)² (hồi quy tuyến tính) hoặc ℓ(z, y) = log(1 + eᶻ) − y·z, y ∈ {0, 1} (hồi
+với $\ell(z,y)=\frac12(z-y)^2$ (hồi quy tuyến tính) hoặc $\ell(z,y)=\log(1+e^z)-yz$, $y\in\{0,1\}$ (hồi
 quy logistic). Hệ số chặn b không bị phạt.
 
 **Phạt luôn tính trên hệ số gốc w.** Nếu ở z-score ta phạt thẳng hệ số mới vⱼ = σⱼwⱼ thì mỗi wⱼ
@@ -50,8 +56,8 @@ tính:
 
 Tổng cộng 11 cấu hình × 2 mô hình × 3 trạng thái × 4 thuật toán × 5 hạt giống = 1320 lượt chạy.
 
-**Nhãn sinh từ X đã z-score**: η = X_zscore·v + b với v ~ N(0, I/d), y_tuyến tính = η + 0,5·ε,
-y_logistic ~ Bernoulli(sigmoid(η)). Nếu sinh từ X thô, Var(η) = Σⱼσⱼ²vⱼ² tăng tới cỡ 10⁶ khi
+**Nhãn sinh từ X đã z-score**: $\eta=X_{\rm zscore}v+b$ với $v\sim N(0,I/d)$. Nhãn tuyến tính là
+$\eta+0{,}5\,\varepsilon$, nhãn logistic lấy từ $\mathrm{Bernoulli}(\mathrm{sigmoid}(\eta))$. Nếu sinh từ X thô, Var(η) = Σⱼσⱼ²vⱼ² tăng tới cỡ 10⁶ khi
 r = 1000. Nhãn logistic lúc đó gần như tách được, sigmoid bão hoà, và bài toán hội tụ chậm vì lý do
 khác chứ không phải vì thang đo. Sinh nhãn từ X đã chuẩn hoá giữ phân phối của η giống nhau ở mọi
 r, nên chênh lệch số vòng quy được cho thang đo.
@@ -60,7 +66,7 @@ r, nên chênh lệch số vòng quy được cho thang đo.
 "lợi về điều kiện hoá có đáng để mất độ thưa không" có đáp án hiển nhiên. Ở r = 100, gần với dữ
 liệu có các cột khác đơn vị, chuẩn hoá vừa có lợi vừa có giá. Mặt trái là GD trên dữ liệu thô chạm
 trần 10 000 vòng ở cả 9 cấu hình có r ≥ 100. Tỉ số thô/z-score ở đó chỉ là cận dưới; mục 3.2 và
-7.4 nêu cách xử lý.
+7.3 nêu cách xử lý.
 
 **Hai chỗ số đo lệch danh nghĩa** đều do mẫu hữu hạn:
 
@@ -153,9 +159,8 @@ gọi bộ dừng chung qua `callback` sau mỗi bước được chấp nhận.
 | Dừng tối ưu | $f(x_k)-f^*$ bằng `hut_cuoi` nhân với $f(x_0)-f^*$. Phân biệt lần đạt ngưỡng với lần chạm trần qua `hoi_tu`. |
 | Làm tròn | $\epsilon_{64}\kappa$ ước lượng độ nhạy tương đối. Khi đại lượng này gần ngưỡng dừng, cần kiểm tra độ chính xác của nghiệm trước khi quy sai lệch cho thuật toán. |
 
-Các số liệu GD và Nesterov ở mục 2, 3 và 6 lấy từ `results/kiem_tra_nesterov/`
-khi chạy `python scripts/run_all.py --config config.yaml --chi-nesterov`.
-Luồng đầy đủ ghi các bảng và hình cùng tên trực tiếp trong `results/`.
+Mọi số liệu trong báo cáo lấy từ `results/`, sinh bằng
+`python scripts/run_all.py --config config.yaml`.
 
 ### 3.1. Sai số nghiệm đối chứng
 
@@ -206,7 +211,7 @@ nhưng GD cần 7. Dự đoán D2.4 ("20–30 vòng") sai vì dùng thẳng cậ
    khoảng 18.
 2. *Đo tham số thay vì f.* Gần nghiệm f(θ) − f* ≈ ½Σᵢλᵢeᵢ², nên f co theo bình phương hệ số co của
    eᵢ: số vòng giảm một nửa, còn khoảng 9.
-3. *Giả định sai số dồn hết vào hướng λ_min.* Thực tế sai số ban đầu trải trên nhiều hướng, và các
+3. *Giả định sai số dồn hết vào hướng $\lambda_{\min}$.* Thực tế sai số ban đầu trải trên nhiều hướng, và các
    hướng chậm có trọng số λᵢ nhỏ trong f. Số vòng do khối giữa phổ quyết định.
 
 Kiểm tra bằng số: sau z-score, với ρ = 0 và dữ liệu đặc, phổ Hessian tuyến tính nằm trong
@@ -217,7 +222,7 @@ mức này.
 **Logistic cần nhiều vòng hơn tuyến tính dù κ gần bằng nhau.** Sau z-score ở cấu hình gốc, logistic
 cần 16 vòng (κ ≈ 2,38) so với 7 của tuyến tính (κ ≈ 1,84). κ chỉ so độ cong giữa các hướng, còn tốc
 độ do λᵢ/L quyết định. Với logistic, L lấy từ cận p(1 − p) ≤ 1/4, lớn hơn độ cong thật tại nghiệm:
-L/λ_max(H(θ*)) = L/(μκ) có trung vị 1,24–1,40 ở các cấu hình có ρ ≤ 0,9 và 1,68 ở ρ = 0,99. Bước 1/L
+$L/\lambda_{\max}(H(\theta^*))=L/(\mu\kappa)$ có trung vị 1,24–1,40 ở các cấu hình có ρ ≤ 0,9 và 1,68 ở ρ = 0,99. Bước 1/L
 vì vậy ngắn hơn cần thiết, mọi hướng đều co chậm hơn, và ước lượng ở trên tăng từ 5–9 lên khoảng
 8–13 vòng. Độ cong còn giảm dần dọc đường đi: gần θ₀ có p ≈ 0,5 nên cận gần khít, còn tới θ* thì
 |η| lớn hơn và p(1 − p) nhỏ đi. Vì thế κ tại θ* chỉ mô tả giai đoạn cuối; khi so logistic với tuyến
@@ -239,7 +244,7 @@ dần.
 Hệ quả cho cách báo cáo: `hut_cuoi` của lượt chạm trần phản ánh mức trần nhóm chọn, không phải độ
 chính xác thuật toán đạt được, nên không so trực tiếp với lượt đã hội tụ. Nhóm ghi cả hai thông tin,
 dạng "≥ 10 000 (hụt 0,35)", không lấy trung bình lẫn với lượt hội tụ, và báo tỉ số thô/z-score dưới
-dạng cận dưới (`ti_so_vong_can_duoi`, mục 7.4).
+dạng cận dưới (`ti_so_vong_can_duoi`, mục 7.3).
 
 **Số vòng tăng theo κ chậm hơn lý thuyết một chút.** Nhóm kiểm chứng trên hàm bậc hai có κ đặt trực
 tiếp từ 10 đến 1000: độ dốc log–log của số vòng GD theo κ là 0,846, so với 1 theo lý thuyết, cùng
@@ -326,7 +331,7 @@ trong khoảng 0,6–0,95. Với L-BFGS tuyến tính dày, chỉ `tho` đạt 0
 
 ### 4.3. Chi phí khi z-score làm mất độ thưa
 
-Ở độ thưa 99%, bảng so sánh `zscore/tho` theo **thời gian mỗi vòng** $T/K$ (D6.1, Hình 4).
+Ở độ thưa 99%, bảng so sánh `zscore/tho` theo **thời gian mỗi vòng** $T/K$ (D6.1, Hình 1).
 Chia tổng thời gian cho số lần tính gradient ($T/G$) chỉ làm thay đổi tỉ số của L-BFGS.
 
 | Mô hình | Số mẫu | GD | Nesterov | Adam | L-BFGS $T/K$ | L-BFGS $T/G$ |
@@ -346,7 +351,7 @@ nằm trong khoảng dự đoán 1,1–2,5×.
 Ở 80 000 mẫu, `zscore` xử lý 4 000 000 phần tử, còn CSR lưu 39 969 giá trị khác 0.
 Trên tuyến tính, $T/G$ khi dùng `zscore` tăng **3,51–6,09 lần** so với `tho`.
 
-![Hình 4. Thời gian mỗi vòng trên thang log–log. Hai cỡ 20 000 và 80 000 nằm ngoài hồi quy.](../results/h4_chi_phi_log_log.png)
+![Hình 1. Thời gian mỗi vòng trên thang log–log. Hai cỡ 20 000 và 80 000 nằm ngoài hồi quy.](../results/h4_chi_phi_log_log.png)
 
 ## 5. Ưu điểm và nhược điểm
 
@@ -354,20 +359,25 @@ Trên tuyến tính, $T/G$ khi dùng `zscore` tăng **3,51–6,09 lần** so v�
 
 ### 5.1. Adam: cơ chế và điều cần kiểm chứng
 
-Với g_t = ∇f(θ_{t−1}), mọi phép toán theo từng toạ độ:
+Với $g_t=\nabla f(\theta_{t-1})$, mọi phép toán theo từng toạ độ:
 
-m_t = β₁m_{t−1} + (1 − β₁)g_t,  v_t = β₂v_{t−1} + (1 − β₂)g_t²,
-m̂_t = m_t/(1 − β₁ᵗ),  v̂_t = v_t/(1 − β₂ᵗ),  θ_t = θ_{t−1} − α·m̂_t/(√v̂_t + ε).
+$$
+\begin{gathered}
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t,\qquad v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2,\\
+\hat m_t=\frac{m_t}{1-\beta_1^t},\qquad \hat v_t=\frac{v_t}{1-\beta_2^t},\qquad
+\theta_t=\theta_{t-1}-\alpha\,\frac{\hat m_t}{\sqrt{\hat v_t}+\varepsilon}.
+\end{gathered}
+$$
 
-Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10⁻⁸ giữ cố định, nhóm không khảo sát ảnh hưởng của nó (xem mục 8). Hiệu chỉnh bias (chia 1 − βᵗ) bù cho việc m, v khởi tạo bằng 0 nên bị kéo về 0 ở các vòng đầu. Cài đặt dùng gradient đầy đủ (tất định), nên mọi dao động quanh nghiệm đến từ bước học cố định chứ không phải từ nhiễu lấy mẫu.
+Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10⁻⁸ giữ cố định, nhóm không khảo sát ảnh hưởng của nó (xem mục 8). Hiệu chỉnh bias (chia $1-\beta^t$) bù cho việc m, v khởi tạo bằng 0 nên bị kéo về 0 ở các vòng đầu. Cài đặt dùng gradient đầy đủ (tất định), nên mọi dao động quanh nghiệm đến từ bước học cố định chứ không phải từ nhiễu lấy mẫu.
 
 **Chọn bước học.** α được dò trên lưới {10⁻³, 10⁻², 10⁻¹, 1}, riêng cho từng trạng thái, cùng lưới và cùng trần vòng, trên hạt giống riêng (999) không dùng lại để đánh giá. Tiêu chí: trong các bước hội tụ lấy bước có ít vòng nhất; nếu không bước nào hội tụ thì lấy bước có độ hụt cuối nhỏ nhất. Ở z-score, 21/22 trường hợp chọn 0,1 (riêng tuyến tính ở ρ = 0,99 chọn 0,01), đúng dự đoán D4.5. Vì mỗi trạng thái được dò bước riêng, tỉ số thô/z-score của Adam so sánh hai trạng thái đã được tinh chỉnh tốt nhất trên lưới. Tiêu chí có hai điểm yếu: 7/66 trường hợp chọn rơi vào biên lưới (5 lần 10⁻³, 2 lần 1), tất cả ở trạng thái thô hoặc co giãn, nên lưới có thể chưa đủ rộng ở hai phía; và bước chọn trên một hạt giống có thể không tối ưu cho các hạt giống khác.
 
-**Vì sao Adam ít nhạy thang đo hơn GD.** Nhân gradient của toạ độ j với hằng số c_j làm tử m̂_j và mẫu √v̂_j cùng nhân c_j, nên bước không đổi (khi ε đủ nhỏ). Ở vòng đầu (k = 1) có m̂ = g và v̂ = g², nên bước là α·g/(|g| + ε) ≈ α·sign(g): mọi toạ độ dịch cỡ α bất kể gradient lớn hay nhỏ. Chia cho √v̂_j là một tiền điều kiện **đường chéo**, có tác dụng gần như chia mỗi cột cho σ_j. Nhưng Adam không bất biến theo cách tham số hoá: bước mỗi toạ độ cỡ α trong không gian w, còn w*_j ∝ 1/σ_j. Ở dữ liệu thô, cột có σ lớn có w* rất nhỏ nên bước α dễ vượt nghiệm; vì vậy thô vẫn chậm hơn z-score một chút (dự đoán D4.1).
+**Vì sao Adam ít nhạy thang đo hơn GD.** Nhân gradient của toạ độ j với hằng số $c_j$ làm tử $\hat m_j$ và mẫu $\sqrt{\hat v_j}$ cùng nhân $c_j$, nên bước không đổi (khi ε đủ nhỏ). Ở vòng đầu (k = 1) có $\hat m=g$ và $\hat v=g^2$, nên bước là $\alpha g/(|g|+\varepsilon)\approx\alpha\,\mathrm{sign}(g)$: mọi toạ độ dịch cỡ α bất kể gradient lớn hay nhỏ. Chia cho $\sqrt{\hat v_j}$ là một tiền điều kiện **đường chéo**, có tác dụng gần như chia mỗi cột cho $\sigma_j$. Nhưng Adam không bất biến theo cách tham số hoá: bước mỗi toạ độ cỡ α trong không gian w, còn $w^*_j\propto1/\sigma_j$. Ở dữ liệu thô, cột có σ lớn có w* rất nhỏ nên bước α dễ vượt nghiệm; vì vậy thô vẫn chậm hơn z-score một chút (dự đoán D4.1).
 
-**Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên κ ≈ (1 + 49ρ)/(1 − ρ) không đổi (D2.2). Sau z-score, số vòng trung vị của Adam (tuyến tính) vẫn tăng 126 → 131 → 278 → 2354 khi ρ = 0; 0,5; 0,9; 0,99, đúng phần chính của D4.2. Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng ρ_eff = m²/(1 + m²) (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
+**Vì sao không sửa được tương quan và lệch tâm.** Tiền điều kiện đường chéo chỉ xử lý được chênh lệch thang đo. Phần ngoài đường chéo của ma trận tương quan R vẫn còn, nên $\kappa\approx(1+49\rho)/(1-\rho)$ không đổi (D2.2). Sau z-score, số vòng trung vị của Adam (tuyến tính) vẫn tăng 126 → 131 → 278 → 2354 khi ρ = 0; 0,5; 0,9; 0,99, đúng phần chính của D4.2. Lệch tâm m làm các cột gần cùng hướng với cột hệ số chặn, tương đương tương quan hiệu dụng $\rho_{\rm eff}=m^2/(1+m^2)$ (D4.3), nên Adam ở dữ liệu thô vẫn bị ảnh hưởng; trừ trung bình (z-score) mới sửa được.
 
-**Một hành vi chỉ có ở Adam.** *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số m̂/√v̂ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
+**Một hành vi chỉ có ở Adam.** *Bước cố định không đảm bảo đạt 10⁻⁶.* Khi g → 0, tỉ số $\hat m/\sqrt{\hat v}$ không nhất thiết → 0 nên bước vẫn cỡ α, và Adam dao động quanh nghiệm thay vì hội tụ chính xác. Nhóm báo các lượt Adam chạm trần kèm `hut_cuoi` để phân biệt "trượt sát ngưỡng" với "còn rất xa" (mục 3.2).
 
 **Kiểm chứng** (Adam, tuyến tính; khoảng tin cậy 95%):
 
@@ -377,7 +387,7 @@ Nhóm dùng β₁ = 0,9, β₂ = 0,999, ε = 10⁻⁸ (`config.yaml`). ε = 10�
 | Tương quan ρ = 0,9 | 1914 → 278 vòng, tỉ số 6,32 [5,21; 7,67] | Ở mép trên của D4.2 (dự đoán hai trạng thái gần nhau, cỡ 1–vài lần) |
 | Lệch tâm m = 10 | thô chạm trần cả 5 hạt → 123 vòng, tỉ số ≥ 81 | Đúng D4.3: bị ảnh hưởng mạnh, z-score sửa được |
 
-Ở r = 100, tuyến tính, khoảng tin cậy chỉ vừa vượt 1, nên z-score giúp Adam rất ít ở cấu hình này; ở r = 1000, logistic, tỉ số là 8,0 [2,9; 22,3], không còn là rất ít. Kết quả ρ = 0,9 nằm ở mép trên của dự đoán D4.2: tiền điều kiện đường chéo đã xử lý thang đo nên hai trạng thái được dự đoán gần nhau, nhưng tỉ số tăng từ 1,90 (ρ = 0) lên 6,32. Nhóm chưa kết luận được nguyên nhân. Một khả năng, chưa kiểm chứng, là ở dữ liệu thô Adam bị buộc chọn bước α nhỏ hơn (do tham số hoá, w*_j ∝ 1/σ_j), nên chậm hơn z-score nhiều hơn khi bài toán đã khó vì tương quan.
+Ở r = 100, tuyến tính, khoảng tin cậy chỉ vừa vượt 1, nên z-score giúp Adam rất ít ở cấu hình này; ở r = 1000, logistic, tỉ số là 8,0 [2,9; 22,3], không còn là rất ít. Kết quả ρ = 0,9 nằm ở mép trên của dự đoán D4.2: tiền điều kiện đường chéo đã xử lý thang đo nên hai trạng thái được dự đoán gần nhau, nhưng tỉ số tăng từ 1,90 (ρ = 0) lên 6,32. Nhóm chưa kết luận được nguyên nhân. Một khả năng, chưa kiểm chứng, là ở dữ liệu thô Adam bị buộc chọn bước α nhỏ hơn (do tham số hoá, $w^*_j\propto1/\sigma_j$), nên chậm hơn z-score nhiều hơn khi bài toán đã khó vì tương quan.
 
 ### 5.2. Bảng ưu và nhược điểm của bốn thuật toán
 
@@ -385,10 +395,14 @@ Số vòng là trung vị 5 hạt giống ở cấu hình gốc (r = 100), hồi
 
 | Thuật toán | Ưu điểm | Nhược điểm |
 | --- | --- | --- |
-| GD | Đơn giản, 1 lần f_va_grad mỗi vòng; ở z-score cần 7 vòng. | Nhạy thang đo nhất: ở dữ liệu thô chạm trần ở 9/11 cấu hình, tỉ số thô/z-score ≥ 1434. |
+| GD | Đơn giản, 1 lần `f_va_grad` mỗi vòng; ở z-score cần 7 vòng. | Nhạy thang đo nhất: ở dữ liệu thô chạm trần ở 9/11 cấu hình, tỉ số thô/z-score ≥ 1434. |
 | Nesterov | Số vòng ∝ √κ: z-score 5 vòng, thô 850 vòng (GD thô chạm trần). | Cần L, μ; với logistic ở dữ liệu thô, dùng μ tại nghiệm giảm 28% số vòng (1301 → 939), nên cách chọn μ ảnh hưởng đáng kể. |
 | Adam | Ít nhạy thang đo: tỉ số thô/z-score 1,90 so với ≥ 1434 của GD. | Bước cố định: chạm trần 31/330 lượt (cả lưới), độ hụt cuối trung vị của các lượt đó 0,012, tức còn rất xa ngưỡng 10⁻⁶; chậm nhất ở z-score: 126 vòng so với 4 của L-BFGS. |
 | L-BFGS | Ít vòng nhất ở z-score: 4 vòng (thô: 329). | Mỗi vòng ở z-score tốn thời gian gấp 2,6 lần GD, thêm khoảng 30 KB bộ nhớ làm việc. |
+
+**Kết quả chính của đồ án là Hình 2.** Ở r = 100 trên bài tuyến tính, z-score giảm số vòng của GD ít nhất 1434 lần, Nesterov 163 lần, L-BFGS 78 lần và Adam 1,9 lần. Lợi ích của chuẩn hoá vì vậy phụ thuộc vào thuật toán, và lớn nhất với GD.
+
+![**KẾT QUẢ CHÍNH — Hình 2.** Tỉ số thô/z-score theo số vòng (hàng trên) và thời gian (hàng dưới) ở bốn họ dữ liệu, kèm khoảng tin cậy 95%. Lớn hơn 1 là z-score có lợi. Tam giác rỗng là cận dưới do có lượt thô chạm trần.](../results/h3_ket_qua_chinh_ti_so.png)
 
 ## 6. Bảng quyết định và thí nghiệm nghịch
 
@@ -444,7 +458,7 @@ trước khi lấy trung vị `so_vong` theo cấu hình, mô hình, trạng th�
 
 ### 7.1. Phương pháp và giả định
 
-Mỗi cấu hình chạy k = 5 hạt giống. Với hạt giống i, T_i và M_i là số vòng ở trạng thái thô và z-score trên **cùng một bộ dữ liệu**, nên hai số ghép cặp. Đặt d_i = ln(T_i/M_i); khoảng tin cậy 95% cho log tỉ số là d̄ ± t_{0,975;k−1}·s/√k, rồi lấy mũ hai đầu (`khoang_tin_cay_log_ti_so`; kiểm tra tay trong `tests/test_khoang_tin_cay.py`: d = [1, 2, 3] cho nửa độ rộng 2,484138). Dùng log vì tỉ số có tính nhân; ghép cặp vì cùng hạt giống thì dao động chung bị khử; dùng t vì k nhỏ: t_{0,975;4} = 2,776 so với z = 1,96, nên khoảng z hẹp hơn khoảng 29% và phủ thiếu. Cùng cách tính được áp cho thời gian. Giả định: các d_i độc lập và xấp xỉ chuẩn; s ước lượng từ chỉ 5 số (4 bậc tự do); số vòng nguyên và nhỏ (5–7 vòng ở z-score) làm d_i rời rạc; hạt giống chỉ bao phủ dao động của dữ liệu và khởi tạo, không bao phủ nhiễu đo thời gian.
+Mỗi cấu hình chạy k = 5 hạt giống. Với hạt giống i, $T_i$ và $M_i$ là số vòng ở trạng thái thô và z-score trên **cùng một bộ dữ liệu**, nên hai số ghép cặp. Đặt $d_i=\ln(T_i/M_i)$; khoảng tin cậy 95% cho log tỉ số là $\bar d\pm t_{0{,}975;\,k-1}\,s/\sqrt k$, rồi lấy mũ hai đầu (`khoang_tin_cay_log_ti_so`; kiểm tra tay trong `tests/test_khoang_tin_cay.py`: d = [1, 2, 3] cho nửa độ rộng 2,484138). Dùng log vì tỉ số có tính nhân; ghép cặp vì cùng hạt giống thì dao động chung bị khử; dùng t vì k nhỏ: $t_{0{,}975;\,4}=2{,}776$ so với z = 1,96, nên khoảng z hẹp hơn khoảng 29% và phủ thiếu. Cùng cách tính được áp cho thời gian. Giả định: các $d_i$ độc lập và xấp xỉ chuẩn; s ước lượng từ chỉ 5 số (4 bậc tự do); số vòng nguyên và nhỏ (5–7 vòng ở z-score) làm $d_i$ rời rạc; hạt giống chỉ bao phủ dao động của dữ liệu và khởi tạo, không bao phủ nhiễu đo thời gian.
 
 ### 7.2. Kiểm tra độ phủ
 
@@ -502,5 +516,3 @@ nhưng vẫn phù hợp với mức 95% khi xét sai số lấy mẫu (mục 7.2
 | **Phạm vi.** Dữ liệu tổng hợp, 5 hạt mỗi cấu hình. Chưa kiểm chứng các mốc $r=30$ và $m=3$ (D8.2). | Thử dữ liệu thưa thực tế, thêm mức quanh hai mốc và tăng số hạt. |
 | **Tham số.** Với Adam, nhóm giữ cố định $\varepsilon=10^{-8}$ và chưa khảo sát ảnh hưởng của $\varepsilon$. Có 7/66 lần chọn bước học ở biên lưới (mục 5.1). | Khảo sát $\varepsilon$, mở rộng lưới bước học và thử nhiều độ dài lịch sử L-BFGS. |
 | **Chi phí.** Nhóm đo trên một máy, chưa tính chuẩn hoá và dò bước học. Bộ nhớ đỉnh chỉ đo ở $n=2\,000$. | Đo riêng tiền xử lý, đo bộ nhớ theo $n$ và ghi lý do L-BFGS dừng sớm. |
-
-<!-- KẾT QUẢ CHÍNH: results/h3_ket_qua_chinh_ti_so.png (đánh dấu rõ trong mục được chọn). -->
