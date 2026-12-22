@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -184,6 +185,9 @@ def tinh_khoang_tin_cay(ch: dict, df: pd.DataFrame, tu: str = "tho",
 def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Do thoi gian moi vong theo n (ch["do_dac"]["chi_phi"]), va do doc log-log.
 
+    Neu bat do_bo_nho, do rieng tren cac co n goc va ghi bo_nho.csv vao thu muc
+    dau ra. Moi dong gom so byte tai mot co n va ket qua hoi quy cua ca nhom.
+
     Tra ve (bang_chi_phi, bang_do_doc).
       bang_chi_phi: moi dong mot (cau hinh, mo hinh, trang thai, thuat toan, n), co cot
         ma_cau_hinh, mo_hinh, trang_thai, thuat_toan, n, nnz, so_vong, so_lan_grad,
@@ -212,6 +216,7 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
             cac_cau_hinh.append(thua_nhat)
 
     dong_cp = []
+    dong_bo_nho = []
 
     def _do_nhom(cac_c: list[CauHinhDuLieu], ds_n: list[int], sv_cd: int,
                  lap_thuong: int, lap_lbfgs: int, la_mo_rong: bool) -> None:
@@ -232,12 +237,15 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
                             tg = float(np.median([k.thoi_gian_s for k in cac_kq]))
                             tg_moi_vong = tg / sv if sv > 0 else float("nan")
                             tg_moi_grad = tg / sl_grad if sl_grad > 0 else float("nan")
-                            dong_cp.append({
+                            khoa = {
                                 "ma_cau_hinh": c.ma,
                                 "mo_hinh": mo_hinh,
                                 "trang_thai": tt,
                                 "thuat_toan": ten,
                                 "n": n,
+                            }
+                            dong_cp.append({
+                                **khoa,
                                 "nnz": p.bt.nnz,
                                 "so_vong": sv,
                                 "so_lan_grad": sl_grad,
@@ -246,6 +254,12 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
                                 "thoi_gian_moi_grad_s": tg_moi_grad,
                                 "la_mo_rong": la_mo_rong,
                             })
+                            # Chay rieng sau khi do thoi gian, tren cung bai toan va diem dau.
+                            if not la_mo_rong and ch["do_dac"]["do_bo_nho"]:
+                                dinh = do_bo_nho_dinh(
+                                    ten, p.bt, p.theta0, ch["do_dac"]["so_vong_do_bo_nho"], ts
+                                )
+                                dong_bo_nho.append({**khoa, "bo_nho_byte": dinh})
 
     _do_nhom(cac_cau_hinh, kich_co_n, so_vong_cd, so_lan_lap, so_lan_lap_lbfgs, la_mo_rong=False)
 
@@ -284,6 +298,18 @@ def chay_chi_phi(ch: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
             "r2_moi_grad": hq_grad["r2"],
         })
     bang_do_doc = pd.DataFrame(dong_dd)
+
+    if dong_bo_nho:
+        bang_bo_nho = pd.DataFrame(dong_bo_nho)
+        cac_nhom = []
+        for _, nhom in bang_bo_nho.groupby(khoa_nhom, sort=False):
+            nhom = nhom.sort_values("n")
+            hq_bo_nho = do_doc_log_log(nhom["n"].to_numpy(), nhom["bo_nho_byte"].to_numpy())
+            cac_nhom.append(nhom.assign(**hq_bo_nho))
+        ra = Path(__file__).resolve().parents[2] / ch["dau_ra"]["thu_muc"]
+        ra.mkdir(parents=True, exist_ok=True)
+        pd.concat(cac_nhom, ignore_index=True).to_csv(ra / "bo_nho.csv", index=False)
+
     return bang_chi_phi, bang_do_doc
 
 

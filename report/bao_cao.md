@@ -297,8 +297,16 @@ và 1,37 lần trên logistic. Trên tuyến tính, Adam và Nesterov vượt d�
 **Bộ nhớ (D5.4).** Với 2 000 mẫu thưa 99%, lưu $X$ cần khoảng 20 KB ở dạng CSR
 ($O(\mathrm{nnz}+n)$, 970 giá trị khác 0) và 800 KB ở dạng dày ($O(nd)$).
 Bộ nhớ làm việc là $O(n+d)$, riêng L-BFGS cần $O(n+\ell d)$ do lưu lịch sử.
-Ở cấu hình gốc `zscore`, đỉnh bộ nhớ cấp phát thêm của L-BFGS gấp 1,60 / 1,37 lần GD,
-dưới mức 2–3 lần dự đoán. Chỉ có số đo ở $n=2\,000$ nên chưa kiểm chứng được độ dốc bộ nhớ.
+Trên lưới chính ở $n=2\,000$ (cấu hình gốc, `zscore`), đỉnh cấp phát thêm của L-BFGS
+gấp 1,60 lần GD trên tuyến tính và 1,37 lần trên logistic, phù hợp với D5.4.
+
+Nhóm dùng `tracemalloc` đo riêng đỉnh cấp phát thêm trong tối đa 50 vòng, không tính $X,y$
+đã tạo sẵn (`bo_nho.csv`). Với 1 000, 2 000, 4 000 và 8 000 mẫu, cả 36 độ dốc log–log
+của GD, Nesterov và Adam (0,931–0,979) đều vượt dự đoán 0,4–0,9. Với L-BFGS, cả 6 nhóm
+tuyến tính (0,662–0,666) nằm trong khoảng dự đoán 0,2–0,7, còn 6 nhóm logistic (0,759–0,763)
+đều vượt khoảng này. Khi $d$ cố định, bộ nhớ đỉnh xấp xỉ $a+bn$ do các vector tạm dài $n$
+nên độ dốc tiến tới 1. Lịch sử và vùng làm việc của SciPy làm tăng phần cố định $a$,
+khiến độ dốc của L-BFGS thấp hơn ở các cỡ mẫu khảo sát.
 
 ### 4.2. Độ dốc log–log của thời gian theo số mẫu
 
@@ -515,4 +523,4 @@ nhưng vẫn phù hợp với mức 95% khi xét sai số lấy mẫu (mục 7.2
 | **Trần 10 000 vòng.** Có 208 trong 1 320 lượt chạm trần, riêng GD thô là 90/110. 28/88 tổ hợp thiếu cặp cùng hội tụ để lập khoảng tin cậy hai phía (mục 7.3). | So sánh độ hụt khi các thuật toán dùng cùng số phép nhân ma trận–vector. |
 | **Phạm vi.** Dữ liệu tổng hợp, 5 hạt mỗi cấu hình. Chưa kiểm chứng các mốc $r=30$ và $m=3$ (D8.2). | Thử dữ liệu thưa thực tế, thêm mức quanh hai mốc và tăng số hạt. |
 | **Tham số.** Với Adam, nhóm giữ cố định $\varepsilon=10^{-8}$ và chưa khảo sát ảnh hưởng của $\varepsilon$. Có 7/66 lần chọn bước học ở biên lưới (mục 5.1). | Khảo sát $\varepsilon$, mở rộng lưới bước học và thử nhiều độ dài lịch sử L-BFGS. |
-| **Chi phí.** Nhóm đo trên một máy, chưa tính chuẩn hoá và dò bước học. Bộ nhớ đỉnh chỉ đo ở $n=2\,000$. | Đo riêng tiền xử lý, đo bộ nhớ theo $n$ và ghi lý do L-BFGS dừng sớm. |
+| **Chi phí.** Đo trên một máy, chưa tính chuẩn hoá và dò bước học. `tracemalloc` có thể bỏ sót cấp phát ngoài Python. | Đo riêng tiền xử lý, theo dõi bộ nhớ tiến trình và ghi lý do L-BFGS dừng sớm. |

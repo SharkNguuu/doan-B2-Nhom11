@@ -85,12 +85,30 @@ results/              sinh lại hoàn toàn bởi run_all.py; không sửa tay
 report/               báo cáo, du_doan.md, phan_cong.md
 ```
 
-Các tệp trong `results/`:
-- `ket_qua.csv`: 7 cột bắt buộc, mỗi dòng một lần đo.
-- `chi_tiet_luoi.csv`: thêm κ, L, μ, đặc tính đo lại, số lần tính f và gradient.
-- `khoang_tin_cay.csv`, `chi_phi.csv`, `do_doc_log_log.csv`, `do_phu.csv`.
-- Các hình `h1`…`h5`.
-- `nhat_ky.log`.
+### Các tệp trong `results/`
+
+| Tệp | Nội dung |
+|---|---|
+| [ket_qua.csv](results/ket_qua.csv) | Bảy cột bắt buộc, mỗi dòng một lần đo. |
+| [chi_tiet_luoi.csv](results/chi_tiet_luoi.csv) | Lưới chính kèm κ, L, μ, đặc tính dữ liệu và số lần tính hàm, gradient. |
+| [khoang_tin_cay.csv](results/khoang_tin_cay.csv), [khoang_tin_cay_co_gian.csv](results/khoang_tin_cay_co_gian.csv) | Tỉ số `tho/zscore` và `co_gian/zscore` theo số vòng và thời gian, kèm khoảng tin cậy. |
+| [do_phu.csv](results/do_phu.csv) | Kết quả từng lần kiểm tra độ phủ của khoảng tin cậy. |
+| [chi_phi.csv](results/chi_phi.csv), [do_doc_log_log.csv](results/do_doc_log_log.csv) | Thời gian mỗi vòng, mỗi lần tính gradient và độ dốc log–log theo số mẫu. |
+| [bo_nho.csv](results/bo_nho.csv) | Đỉnh bộ nhớ cấp phát thêm (`bo_nho_byte`) theo số mẫu và hồi quy log–log của từng nhóm. |
+| [nesterov_quet_kappa.csv](results/nesterov_quet_kappa.csv), [nesterov_vong_vs_sqrt_kappa.png](results/nesterov_vong_vs_sqrt_kappa.png) | Số vòng của GD và Nesterov khi thay đổi κ, cùng đồ thị theo √κ. |
+| [nesterov_duong_hoi_tu.csv](results/nesterov_duong_hoi_tu.csv), [nesterov_duong_hoi_tu.png](results/nesterov_duong_hoi_tu.png) | Độ hụt tương đối theo từng vòng lặp. |
+| [nesterov_anh_huong_mu.csv](results/nesterov_anh_huong_mu.csv) | Ảnh hưởng của cách chọn μ đến hội tụ của Nesterov. |
+| [nesterov_ba_nguon_sai_so.csv](results/nesterov_ba_nguon_sai_so.csv) | Các phép kiểm tra sai số nghiệm đối chứng, sai số tối ưu và sai số làm tròn. |
+| Các hình `h1`…`h5` và [nhat_ky.log](results/nhat_ky.log) | Đồ thị của lưới chính, thí nghiệm chi phí và nhật ký chạy. |
+
+Nhóm bổ sung `bo_nho.csv` sau lần chạy chốt ngày 19/12. Khi bật `do_bo_nho`, chương trình
+chạy riêng từng thuật toán với `tracemalloc` sau các lượt đo thời gian. Với cấu hình chính,
+mỗi lượt đo bộ nhớ dùng tối đa 50 vòng và loại trừ dữ liệu đầu vào đã tạo sẵn.
+
+Với mỗi tổ hợp cấu hình dữ liệu, mô hình, trạng thái và thuật toán, nhóm hồi quy
+logarit của `bo_nho_byte` theo logarit của số mẫu. Bốn dòng ứng với 1 000, 2 000, 4 000
+và 8 000 mẫu dùng chung `do_doc`, `sai_so_chuan` và `r2`. Hai cỡ mở rộng 20 000 và
+80 000 mẫu chỉ dùng để đo thời gian.
 
 ## Tính xác định
 

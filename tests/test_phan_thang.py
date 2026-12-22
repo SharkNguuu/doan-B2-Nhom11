@@ -89,6 +89,7 @@ def test_do_doc_log_log_tra_nan_khi_khong_du_diem_hop_le():
 
 def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
     ch = doc_cau_hinh("config_thu_nhanh.yaml")
+    ch["dau_ra"]["thu_muc"] = str(tmp_path)
     ch["du_lieu"]["d"] = 8
     ch["bai_toan"]["mo_hinh"] = ["tuyen_tinh"]
     ch["do_dac"]["chi_phi"] = {
@@ -124,6 +125,24 @@ def test_chay_chi_phi_va_hinh_chi_phi_dung_cot_va_tao_png(tmp_path):
     assert set(mr["n"]) == {1600}
     assert mr["ma_cau_hinh"].nunique() == 1
     assert "th=0.9" in mr["ma_cau_hinh"].iloc[0]
+
+    # Bo nho duoc ghi rieng, moi co n goc co dung mot phep do trong moi nhom.
+    bn = pd.read_csv(tmp_path / "bo_nho.csv")
+    khoa = ["ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan"]
+    cot = khoa + ["n"]
+    assert list(bn.columns) == cot + ["bo_nho_byte", "do_doc", "sai_so_chuan", "r2"]
+    assert "bo_nho_byte" not in cp and "bo_nho_byte" not in dd
+    assert not bn.duplicated(cot).any()
+    pd.testing.assert_frame_equal(
+        bn[cot].sort_values(cot, ignore_index=True),
+        cp.loc[~cp["la_mo_rong"], cot].sort_values(cot, ignore_index=True),
+    )
+    assert (bn["bo_nho_byte"] > 0).all()
+    for _, nhom in bn.groupby(khoa):
+        hq = do_doc_log_log(nhom["n"].to_numpy(), nhom["bo_nho_byte"].to_numpy())
+        for ten, gia_tri in hq.items():
+            np.testing.assert_allclose(nhom[ten], gia_tri, rtol=1e-10, atol=1e-12)
+
     # Kiem tra cac diem la_mo_rong KHONG duoc dua vao hoi quy do doc.
     for _, hang in dd.iterrows():
         nhom_goc = cp[
