@@ -292,7 +292,10 @@ def chay_bo_sung(ch: dict, luoi: pd.DataFrame, ra: Path) -> pd.DataFrame:
         pb, _ = chuan_bi(ch_goc, c, ("danh_gia", i), mh)
         tho = pb["tho"]
         bt = tho.bt
-        sao = nghiem_doi_chung(bt.X, bt.y, mh, bt.lam, dc["logistic_gtol"], dc["logistic_maxiter"])
+        sao = nghiem_doi_chung(
+            bt.X, bt.y, mh, bt.lam, dc["logistic_gtol"], dc["logistic_maxiter"],
+            grad_inf_min=dc["logistic_grad_inf_min"],
+        )
         doi_chieu = _doi_chieu_tuyen_tinh(bt, tho.theta0, dc) if mh == "tuyen_tinh" else None
         for trang_thai, cac_lan in nhom.groupby("trang_thai"):
             p = pb[trang_thai]

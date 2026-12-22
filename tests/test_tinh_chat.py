@@ -3,11 +3,15 @@
 PHU TRACH: Dong Thanh Tuan.
 """
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import scipy.sparse as sp
+from scipy.optimize import OptimizeResult
 
 from b2.bai_toan import BaiToan, PhepChuanHoa, nghiem_doi_chung
+from b2.cau_hinh import doc_cau_hinh
 
 
 X_DAY = np.array([
@@ -46,3 +50,21 @@ def test_gradient_bang_0_tai_nghiem_doi_chung(mo_hinh):
     bt = BaiToan(X_DAY, y, mo_hinh, lam=0.2, trong_so_phat=np.ones(X_DAY.shape[1]))
     _, grad = bt.f_va_grad(theta_sao)
     assert np.linalg.norm(grad, ord=np.inf) < 2e-9
+
+
+@pytest.mark.parametrize("tep", ["config.yaml", "config_thu_nhanh.yaml"])
+def test_nguong_hau_kiem_logistic(tep, monkeypatch):
+    dc = doc_cau_hinh(Path(__file__).parents[1] / tep)["bai_toan"]["doi_chung"]
+    assert dc["logistic_grad_inf_min"] == 1e-8
+    # Mỗi lớp có cùng hai giá trị X. Chỉ gradient hệ số chặn khác 0, xấp xỉ 5e-9.
+    X = np.array([[-1.0], [1.0], [-1.0], [1.0]])
+    y = np.array([0.0, 0.0, 1.0, 1.0])
+    kq = OptimizeResult(x=np.array([0.0, 2e-8]), success=False, message="dung som")
+    monkeypatch.setattr("b2.bai_toan.minimize", lambda *args, **kwargs: kq)
+    args = (X, y, "logistic", 0.2)
+    sao = nghiem_doi_chung(*args, gtol=dc["logistic_gtol"], grad_inf_min=dc["logistic_grad_inf_min"])
+    np.testing.assert_allclose(sao, kq.x)
+    with pytest.raises(RuntimeError, match="grad_inf_tol"):
+        nghiem_doi_chung(*args, gtol=dc["logistic_gtol"], grad_inf_min=1e-10)
+    # Khi 10 * gtol lớn hơn ngưỡng cấu hình, hậu kiểm phải dùng 10 * gtol.
+    np.testing.assert_allclose(nghiem_doi_chung(*args, gtol=1e-9, grad_inf_min=1e-10), kq.x)

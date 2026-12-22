@@ -16,10 +16,14 @@ PHU TRACH:
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import scipy.sparse as sp
 from scipy.optimize import minimize
 from scipy.special import expit
+
+from .cau_hinh import doc_cau_hinh
 
 CAC_TRANG_THAI = ("tho", "zscore", "co_gian")
 
@@ -248,15 +252,15 @@ def tao_bai_toan(X, y, mo_hinh: str, lam: float, trang_thai: str) -> tuple[BaiTo
 
 
 def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
-                     maxiter: int = 200) -> np.ndarray:
+                     maxiter: int = 200, *, grad_inf_min: float | None = None) -> np.ndarray:
     """Nghiem theta* tren HE GOC (do dai d + 1). Day la su that doi chung cua do an.
 
     Theo de xuat:
       tuyen tinh: giai truc tiep bang binh phuong toi thieu (QR/SVD), khong lap;
       logistic:   scipy.optimize.minimize(method="trust-exact") voi gtol rat chat.
     trust-exact co the dung vi sai so cua mo hinh gan bang sai so may, truoc khi dat gtol.
-    Hau kiem chap nhan ||gradient||_inf <= max(10 * gtol, 1e-8); caller nen ghi lai
-    chuan gradient tai theta* nhu sai so cua nghiem doi chung.
+    Hau kiem chap nhan ||gradient||_inf <= max(10 * gtol, grad_inf_min).
+    Neu goi truc tiep, mac dinh lay logistic_grad_inf_min tu config.yaml.
     """
     if mo_hinh not in ("tuyen_tinh", "logistic"):
         raise ValueError(f"mo hinh khong biet: {mo_hinh}")
@@ -284,6 +288,11 @@ def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
     ti_le_duong = float(np.mean(y))
     if ti_le_duong in (0.0, 1.0):
         raise ValueError("logistic khong co nghiem huu han khi moi nhan giong nhau")
+    if grad_inf_min is None:
+        ch = doc_cau_hinh(Path(__file__).resolve().parents[2] / "config.yaml")
+        grad_inf_min = ch["bai_toan"]["doi_chung"]["logistic_grad_inf_min"]
+    if not np.isfinite(grad_inf_min) or grad_inf_min < 0:
+        raise ValueError("logistic_grad_inf_min phai la so huu han khong am")
 
     X_dense = np.asarray(X_tt, dtype=float)
     A = np.column_stack((X_dense, np.ones(y.size)))
@@ -301,8 +310,8 @@ def nghiem_doi_chung(X, y, mo_hinh: str, lam: float, gtol: float = 1e-12,
                        hess=hessian, options={"gtol": gtol, "maxiter": maxiter})
     theta_tt = np.asarray(ket_qua.x, dtype=float)
     grad_inf = np.linalg.norm(bt.f_va_grad(theta_tt)[1], ord=np.inf)
-    grad_inf_tol = max(10.0 * gtol, 1e-8)
-    if not np.all(np.isfinite(theta_tt)) or grad_inf > grad_inf_tol:
+    grad_inf_tol = max(10.0 * gtol, grad_inf_min)
+    if not np.all(np.isfinite(theta_tt)) or not np.isfinite(grad_inf) or grad_inf > grad_inf_tol:
         raise RuntimeError("trust-exact khong dat gtol: "
                            f"success={ket_qua.success}, grad_inf={grad_inf:.3e}, "
                            f"grad_inf_tol={grad_inf_tol:.3e}, "

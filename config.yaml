@@ -29,6 +29,7 @@ bai_toan:
   trang_thai: [tho, zscore, co_gian]   # co_gian: chi chia do lech chuan, khong tru tam (giu do thua)
   doi_chung:
     logistic_gtol: 1.0e-12    # dung sai trust-exact cho nghiem doi chung
+    logistic_grad_inf_min: 1.0e-8  # nguong hau kiem = max(10 * logistic_gtol, gia tri nay)
     logistic_maxiter: 200
 
 # ---------------------------------------------------------------- thuat toan
