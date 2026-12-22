@@ -37,7 +37,7 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
     Goi y noi dung:
       phuong_an = ten thuat toan;  bai_toan = "luoi/<mo_hinh>/<ma_cau_hinh>/<trang_thai>"
       kich_co = n;  sai_so = do hut tuong doi cuoi;  thoi_gian_s;  bo_nho_byte
-      ghi_chu = so vong, so lan gradient, hoi tu hay cham tran, hat giong, NGUOI PHU TRACH
+      ghi_chu = so vong, so lan gradient, trang thai dung hoac che do dem, hat giong, NGUOI PHU TRACH
       (lay tu ch["thuat_toan"]["nguoi_phu_trach"]).
     ghi_chu khong duoc chua gia tri thoi gian (de hai lan chay cho cung ket qua).
     """
@@ -45,8 +45,16 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
     dong = []
 
     if luoi is not None and not luoi.empty:
+        tran = ch["thuat_toan"]["dung"]["tran_vong_lap"]
         for r in luoi.itertuples(index=False):
-            ket_thuc = "hoi_tu" if bool(r.hoi_tu) else "cham_tran"
+            so_vong = int(r.so_vong)
+            if r.hoi_tu:
+                ket_thuc = "hoi_tu"
+            elif so_vong >= tran:
+                ket_thuc = "cham_tran"
+            else:
+                # L-BFGS co the dung truoc tran khi chua dat nguong cua BoDung.
+                ket_thuc = "dung_som"
             bo_nho = None if pd.isna(r.bo_nho_byte) else int(r.bo_nho_byte)
             dong.append({
                 "phuong_an": r.thuat_toan,
@@ -56,7 +64,7 @@ def bang_ket_qua(ch: dict, luoi, chi_phi) -> pd.DataFrame:
                 "thoi_gian_s": float(r.thoi_gian_s),
                 "bo_nho_byte": bo_nho,
                 "ghi_chu": (
-                    f"so_vong={int(r.so_vong)}, so_lan_grad={int(r.so_lan_grad)}, "
+                    f"so_vong={so_vong}, so_lan_grad={int(r.so_lan_grad)}, "
                     f"ket_thuc={ket_thuc}, hat_giong={int(r.hat_giong)}, "
                     f"phu_trach={phu_trach[r.thuat_toan]}"
                 ),

@@ -46,19 +46,33 @@ Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 
 ## Thời gian chạy đã đo
 
-Đo thực tế qua 2 lần chạy liên tiếp (1 luồng BLAS, Python 3.13.17, Windows; giới hạn đề: 15 phút cho `run_all.py`, 3 phút cho `pytest -q`):
+| Lệnh | Thời gian | Nguồn |
+|---|---:|---|
+| `python scripts/run_all.py --config config.yaml` | 605,9 giây | [Nhật ký lần chạy chốt ngày 19/12](results/nhat_ky.log), Python 3.13.0, một luồng BLAS |
+| `pytest -q` | 6,8 giây | 66 kiểm thử thành công trên Windows, Python 3.13.17 |
 
-| Lệnh | Thời gian | Máy |
-|---|---|---|
-| `python scripts/run_all.py --config config.yaml` | 509,2 s (~8,5 phút, bản đầy đủ gồm mở rộng thưa `n = 20k, 80k`) | AMD Ryzen 5 7535HS (CPU, 1 luồng BLAS) |
-| `pytest -q` | 10,7 s (63 kiểm thử) | AMD Ryzen 5 7535HS (CPU) |
+Thời gian chạy toàn bộ đã gồm thí nghiệm mở rộng trên dữ liệu thưa ở 20 000 và 80 000 mẫu.
+Giới hạn của đề là 15 phút cho `run_all.py` và 3 phút cho `pytest -q`.
 
 ## Thư viện và phiên bản dùng cho phần thuật toán
 
-<!-- TODO(Thắng, mỗi người bổ sung phần mình): ghi rõ hàm thư viện và phiên bản dùng cho từng
-thuật toán và cho nghiệm đối chứng (đề mục 5.1). -->
+Bản chạy chốt dùng **NumPy 2.5.3** và **SciPy 1.18.1** theo [nhật ký](results/nhat_ky.log)
+và [requirements.txt](requirements.txt). Nhóm tự viết các vòng lặp GD, Nesterov và Adam
+trong [thuat_toan.py](src/b2/thuat_toan.py). Cả bốn phương án dùng `BaiToan.f_va_grad`
+để tính giá trị hàm và gradient. Với logistic, hàm này gọi `numpy.logaddexp` và `scipy.special.expit`.
 
-- **L-BFGS** (Vũ Văn Thắng): dùng `scipy.optimize.minimize(..., method="L-BFGS-B")`, `scipy==1.18.1`, tắt `ftol`/`gtol` nội bộ (`ftol=0.0`, `gtol=0.0`), dừng bằng bộ dừng chung `BoDung` qua `callback` (`StopIteration`).
+| Phương án | Thư viện | Cách tính |
+|---|---|---|
+| GD | NumPy 2.5.3 | `gd` dùng bước cố định `1/L`. Nhóm lấy trị riêng lớn nhất từ `numpy.linalg.eigvalsh` để tính `L` cho tuyến tính và cận trên của `L` cho logistic. |
+| Nesterov | NumPy 2.5.3 | `nesterov` dùng `numpy.sqrt` để tính hệ số động lượng từ `μ/L` và lấy gradient tại điểm ngoại suy. |
+| Adam | NumPy 2.5.3 | `adam` dùng gradient toàn bộ mẫu, `numpy.zeros_like` để khởi tạo hai mômen và `numpy.sqrt` trong bước cập nhật có hiệu chỉnh độ lệch. |
+| L-BFGS | SciPy 1.18.1 | `scipy.optimize.minimize(method="L-BFGS-B", jac=True)` không ràng buộc, `maxcor=10`, `ftol=gtol=0`. Hàm `callback` gọi `BoDung` và phát `StopIteration` khi cần dừng. |
+| Đối chứng tuyến tính | NumPy 2.5.3 | `numpy.linalg.lstsq(A_aug, y_aug, rcond=None)` giải hệ bình phương tối thiểu mở rộng với phạt L2. |
+| Đối chứng logistic | SciPy 1.18.1 | `scipy.optimize.minimize(method="trust-exact")` với gradient và Hessian giải tích, `gtol=1e-12`, `maxiter=200`. Nhóm kiểm tra thêm chuẩn vô cùng của gradient trong hệ chuẩn hoá với ngưỡng `1e-8`. |
+
+Hàm [`nghiem_doi_chung`](src/b2/bai_toan.py) giải cả hai bài toán trong hệ `zscore` rồi
+đổi nghiệm về hệ gốc. Phạt L2 luôn tính trên hệ số gốc và bỏ qua hệ số chặn, nên ba
+trạng thái `tho`, `zscore` và `co_gian` cùng tối ưu một bài toán.
 
 ## Cấu trúc
 
@@ -86,9 +100,53 @@ luồng để thứ tự cộng cố định. Hai lần chạy cho `ket_qua.csv`
 
 ## Kết quả chính
 
-_Điền sau khi chạy: hình `results/h3_ket_qua_chinh_ti_so.png` và các con số trích từ
-`results/khoang_tin_cay.csv`._
+**Ở tỉ lệ thang đo 100 trên dữ liệu dày, GD hưởng lợi nhiều nhất từ z-score.**
+Ở cấu hình gốc, tỉ số vòng thô trên z-score giảm dần theo thứ tự
+**GD > Nesterov > L-BFGS > Adam** trên cả hai mô hình. Thứ tự này phản ánh độ nhạy với
+chuẩn hoá. Để chọn thuật toán chạy nhanh nhất, cần so thời gian tuyệt đối trên cùng dữ liệu.
+
+![Hình 3. Tỉ số thô trên z-score theo số vòng và thời gian ở bốn họ dữ liệu](results/h3_ket_qua_chinh_ti_so.png)
+
+Hình 3 so sánh dữ liệu thô (`tho`) với dữ liệu đã trừ trung bình và chia cho độ lệch chuẩn
+(`zscore`). **Tỉ số lớn hơn 1 nghĩa là z-score giúp giảm số vòng hoặc thời gian tối ưu.**
+Hàng trên biểu diễn số vòng, hàng dưới biểu diễn thời gian. Tam giác rỗng đánh dấu cận dưới.
+
+Bảng dưới trích [khoang_tin_cay.csv](results/khoang_tin_cay.csv) ở cấu hình gốc gồm
+2 000 mẫu và 50 đặc trưng với tỉ lệ thang đo 100. Tương quan, độ thưa và lệch tâm đều
+bằng 0. Nhóm ghép các lượt chạy cùng hạt giống, tính trung bình nhân của các tỉ số
+`tho/zscore` và lập khoảng tin cậy 95% trên thang log rồi đổi về thang tỉ số (ngoặc vuông).
+
+| Mô hình | Thuật toán | Số vòng (`tho/zscore`) | Thời gian (`tho/zscore`) |
+|---|---|---:|---:|
+| Tuyến tính | GD | ≥ 1 434,47× | ≥ 994,61× |
+| Tuyến tính | Nesterov | 163,33× [136,68–195,17] | 120,60× [71,53–203,35] |
+| Tuyến tính | L-BFGS | 78,12× [66,25–92,10] | 37,54× [33,73–41,78] |
+| Tuyến tính | Adam | 1,90× [1,04–3,49] | 1,94× [1,14–3,29] |
+| Logistic | GD | ≥ 616,42× | ≥ 601,07× |
+| Logistic | Nesterov | 110,88× [87,65–140,26] | 105,34× [81,07–136,88] |
+| Logistic | L-BFGS | 62,02× [58,04–66,26] | 40,41× [34,50–47,34] |
+| Logistic | Adam | 1,83× [0,91–3,66] | 1,77× [0,83–3,77] |
+
+- **GD** trên dữ liệu thô chạm trần 10 000 vòng ở cả 5 hạt của mỗi mô hình, trong khi
+  `zscore` đạt ngưỡng độ hụt tương đối `1e-6`. Nhóm dùng số vòng và thời gian đến khi
+  chạm trần để tính cận dưới (≥). Không có cặp nào cùng hội tụ để tính khoảng tin cậy.
+- **Adam trên logistic** có cả hai khoảng tin cậy chứa 1. Với 5 hạt, chưa đủ bằng chứng
+  kết luận z-score giúp giảm số vòng hay thời gian ở cấu hình này.
+- **Dữ liệu thưa 99%.** Trên bài tuyến tính với Adam, tỉ số `zscore/tho` của thời gian
+  mỗi lần tính gradient tăng từ 0,52× ở 2 000 mẫu lên 6,09× ở 80 000 mẫu. Trừ trung bình
+  làm ma trận trở nên dày. Trạng thái `co_gian` chỉ chia cho độ lệch chuẩn nên giữ được
+  cấu trúc thưa CSR. Xem [chi_phi.csv](results/chi_phi.csv) và [mục 4 của báo cáo](report/bao_cao.md).
 
 ## Hạn chế đã biết
 
-<!-- TODO(cả nhóm): điền sau khi có số liệu. -->
+- **Dữ liệu và số hạt giống.** Nhóm dùng dữ liệu tổng hợp với 5 hạt giống cho mỗi cấu hình.
+  Khoảng tin cậy có thể rộng, nhất là khi ít cặp cùng hội tụ.
+- **Trần số vòng.** Trong [lưới chính](results/chi_tiet_luoi.csv), 208/1 320 lượt chạm
+  trần, riêng GD trên dữ liệu thô là 90/110 lượt. Ở tương quan 0,99, GD chạm trần
+  trên cả `tho` và `zscore` ở mọi hạt của cả hai mô hình nên không xác định được cận dưới.
+- **Tham số thuật toán.** Với logistic, Nesterov dùng `μ` ước lượng tại nghiệm đối chứng.
+  Ước lượng này chỉ có ý nghĩa cục bộ. Adam dùng bước học dò riêng theo trạng thái trên
+  một hạt khác với các hạt đánh giá.
+- **Đo chi phí.** Nhóm đo thời gian tối ưu trên một máy, chưa tính chuẩn hoá và dò bước học.
+  L-BFGS có thể dừng trước số vòng dự kiến khi đo chi phí. Bộ nhớ đỉnh đo riêng bằng
+  `tracemalloc` ở hạt 0, tối đa 50 vòng, chưa bao gồm dữ liệu đầu vào.
