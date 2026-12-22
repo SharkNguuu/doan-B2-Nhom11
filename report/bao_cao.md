@@ -409,17 +409,22 @@ Số vòng là trung vị 5 hạt giống ở cấu hình gốc (r = 100), hồi
 ### 6.1. Chọn thuật toán theo đặc tính đo được
 
 Bảng xét hồi quy tuyến tính ($n=2\,000$, $d=50$). Mỗi dòng thay một đặc tính
-của cấu hình gốc. Đặc tính đo trên dữ liệu thô và số vòng đều lấy trung vị
-5 hạt. Số vòng ít hơn chưa chắc nhanh hơn vì Nesterov tính thêm giá trị
-hàm và L-BFGS có thể thử nhiều bước trong một vòng.
+của cấu hình gốc. Đặc tính đo trên dữ liệu thô, số vòng và thời gian tối ưu
+đều lấy trung vị 5 hạt trong `chi_tiet_luoi.csv`. Thời gian tính bằng ms,
+chưa gồm tiền xử lý. Khi cả 5 hạt chạm trần, thời gian ghi trong ngoặc là
+thời gian chạy hết 10 000 vòng mà vẫn chưa đạt ngưỡng.
 
-| Đặc tính và yêu cầu | Nên chọn | Bằng chứng trên cùng 5 hạt |
+| Đặc tính và yêu cầu | Nên chọn | Số vòng (thời gian tính bằng ms) |
 |---|---|---|
-| Tỉ lệ thang đo 1,07, ưu tiên cách đơn giản | GD trên dữ liệu thô | GD cần 7 vòng cả trước và sau z-score. |
-| Tương quan tuyệt đối trung bình 0,497, muốn tránh lưu lịch sử như L-BFGS | Nesterov sau z-score | 55 vòng so với 371 của GD và 131 của Adam. |
-| Tương quan tuyệt đối trung bình 0,990 | L-BFGS sau z-score | 7 vòng với 12 lần tính gradient. Nesterov cần 426 vòng, Adam 2 354, GD chạm trần cả 5 hạt. |
-| 99,01% phần tử bằng 0, phải giữ nguyên dữ liệu thô | Adam với $\alpha=0{,}1$ | 136 vòng so với 326 của L-BFGS và 761 của Nesterov. GD chạm trần cả 5 hạt. |
-| Dữ liệu dày, độ lệch tâm đo được 10,30 | Z-score trước khi tối ưu | **Mặc định chỉ co giãn là sai.** Nesterov chạm trần cả 5 hạt, còn sau z-score chỉ cần 5 vòng. |
+| Tỉ lệ thang đo 1,07, ưu tiên cách đơn giản | GD trên dữ liệu thô | GD thô 7 (0,362), sau z-score 7 (0,354). |
+| Tương quan tuyệt đối trung bình 0,497, muốn tránh lưu lịch sử của L-BFGS | Nesterov sau z-score | Sau z-score, Nesterov 55 (3,39), GD 371 (15,44), Adam 131 (6,00). Nếu lưu được lịch sử, L-BFGS nhanh nhất với 6 (0,92). |
+| Tương quan tuyệt đối trung bình 0,990 | L-BFGS sau z-score | L-BFGS 7 (1,58) với 12 lần tính gradient, Nesterov 426 (42,5), Adam 2 354 (202). GD chạm trần (745). |
+| 99,01% phần tử bằng 0, phải giữ nguyên dữ liệu thô | Adam với $\alpha=0{,}1$ | Adam 136 (13,2), L-BFGS 326 (57,0), Nesterov 761 (102). GD chạm trần (1 090). |
+| Dữ liệu dày, độ lệch tâm đo được 10,30 | Z-score trước khi tối ưu | **Mặc định chỉ co giãn là sai.** Nesterov chạm trần khi chỉ co giãn (1 242), còn sau z-score chỉ cần 5 vòng (0,55). |
+
+**Ngưỡng chuyển.** Sau z-score, Nesterov nhanh hơn L-BFGS ở mức tương quan
+đo được 0,018 (0,36 so với 0,64 ms) nhưng chậm hơn ở 0,497 (3,39 so với
+0,92 ms), nên lưới chỉ xác định được điểm chuyển nằm giữa hai mức này.
 
 Ở độ thưa 99,01%, nếu chỉ cần giữ các số 0 (dạng CSR), Nesterov sau co giãn
 cần 6 vòng, bằng khi dùng z-score.

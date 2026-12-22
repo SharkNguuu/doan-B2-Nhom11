@@ -47,8 +47,11 @@ def chuan_bi(ch: dict, c: CauHinhDuLieu, nhan_hat_giong: tuple, mo_hinh: str,
     X = du_lieu.X
     y = du_lieu.y_tuyen_tinh if mo_hinh == "tuyen_tinh" else du_lieu.y_logistic
     lam = bt_ch["lambda_l2"]
-    theta_sao_goc = nghiem_doi_chung(X, y, mo_hinh, lam, bt_ch["doi_chung"]["logistic_gtol"],
-                                     bt_ch["doi_chung"]["logistic_maxiter"])
+    dc = bt_ch["doi_chung"]
+    theta_sao_goc = nghiem_doi_chung(
+        X, y, mo_hinh, lam, dc["logistic_gtol"], dc["logistic_maxiter"],
+        grad_inf_min=dc["logistic_grad_inf_min"],
+    )
     bt_goc = BaiToan(X, y, mo_hinh, lam, trong_so_phat=np.ones(X.shape[1]))
     _, grad_sao_goc = bt_goc.f_va_grad(theta_sao_goc)
     grad_inf_theta_sao = float(np.linalg.norm(grad_sao_goc, ord=np.inf))

@@ -27,6 +27,7 @@ bai_toan:
   - zscore
   doi_chung:
     logistic_gtol: 1.0e-12
+    logistic_grad_inf_min: 1.0e-8
     logistic_maxiter: 200
 thuat_toan:
   danh_sach:
