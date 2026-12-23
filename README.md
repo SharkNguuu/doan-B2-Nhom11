@@ -153,7 +153,7 @@ bằng 0. Nhóm ghép các lượt chạy cùng hạt giống, tính trung bình
 - **Dữ liệu thưa 99%.** Trên bài tuyến tính với Adam, tỉ số `zscore/tho` của thời gian
   mỗi lần tính gradient tăng từ 0,52× ở 2 000 mẫu lên 6,09× ở 80 000 mẫu. Trừ trung bình
   làm ma trận trở nên dày. Trạng thái `co_gian` chỉ chia cho độ lệch chuẩn nên giữ được
-  cấu trúc thưa CSR. Xem [chi_phi.csv](results/chi_phi.csv) và [mục 4 của báo cáo](report/bao_cao.md).
+  cấu trúc thưa CSR. Xem [chi_phi.csv](results/chi_phi.csv) và [mục 4 của báo cáo](report/bao_cao.pdf).
 
 ## Hạn chế đã biết
 
