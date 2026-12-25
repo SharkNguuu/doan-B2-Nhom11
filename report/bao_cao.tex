@@ -31,7 +31,7 @@
 \widowpenalty=10000
 \raggedbottom
 
-% Tiêu đề, mục lục và đầu trang theo mẫu của nhóm.
+% Tiêu đề và đầu trang theo mẫu của nhóm.
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small \TenMon\ -- B2 -- \TenNhom}
@@ -39,10 +39,8 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
-\renewcommand{\contentsname}{Mục lục}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\figurename}{Hình}
-\setcounter{tocdepth}{2}
 \makeatletter
 \renewcommand{\@seccntformat}[1]{\csname the#1\endcsname.\hspace{.55em}}
 \renewcommand{\section}{\@startsection{section}{1}{0pt}%
@@ -64,6 +62,23 @@
   \setlength{\belowdisplayskip}{5pt plus 1pt minus 1pt}%
   \setlength{\abovedisplayshortskip}{3pt}%
   \setlength{\belowdisplayshortskip}{4pt}}
+
+% Mục lục hai cột. Tên, số mục và số trang lấy trực tiếp từ nhãn của từng mục.
+\newcommand{\DongMucLuc}[1]{%
+  \hyperref[muc:#1]{\textbf{\color{Xanh}\ref*{muc:#1}.}\enspace
+    \nameref*{muc:#1}\nobreak\enspace\dotfill\enspace\textbf{\pageref*{muc:#1}}}\par}
+\newcommand{\MucLucGon}{%
+  \begingroup\small\setlength{\parskip}{0pt}%
+  \textbf{\color{Xanh}Mục lục}\par\smallskip
+  \begin{minipage}[t]{.48\linewidth}
+    \DongMucLuc{baitoan}\DongMucLuc{phuongan}
+    \DongMucLuc{chinhxac}\DongMucLuc{chiphi}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.48\linewidth}
+    \DongMucLuc{uudiem}\DongMucLuc{quyetdinh}
+    \DongMucLuc{batdinh}\DongMucLuc{hanche}
+  \end{minipage}\par\smallskip
+  {\color{Xanh}\hrule height .5pt}\endgroup}
 
 % Bìa không đánh số. Đơn vị tọa độ là mm tính từ góc trên bên trái tờ A4.
 \newcommand{\DongBia}[2]{\put(106.5,-#1){\makebox(0,0)[b]{#2}}}
@@ -104,32 +119,29 @@
 
 \begin{document}
 \Bia
-{\setlength{\parskip}{3.7pt}\tableofcontents\par}
-\clearpage
 \KhoangCongThuc
+\MucLucGon
 
 % Mục 1. Số đo lấy từ results/chi_tiet_luoi.csv. Các tham số ở config.yaml.
 \section{Bài toán, dữ liệu và sự thật đối chứng}\label{muc:baitoan}
 
-\CauHoi{Chuẩn hoá giúp thuật toán nào giảm nhiều nhất số vòng lặp và thời gian chạy?
-Với dữ liệu thưa, lợi ích đó có bù được chi phí xử lý ma trận dày sau khi trừ trung bình?}
+Chuẩn hoá giúp thuật toán nào giảm nhiều nhất số vòng và thời gian chạy? Với dữ liệu thưa,
+lợi ích này có bù được chi phí xử lý ma trận dày sau khi trừ trung bình?
 
 \subsection{Bài toán tối ưu}
-Với $n=2\,000$ mẫu, mỗi mẫu có $d=50$ đặc trưng, nhóm xét hồi quy tuyến tính
-và hồi quy logistic. Đặt $z_i=x_i^\top w+b$. Cả hai mô hình đều cực tiểu hoá
+Với $n=2\,000$ mẫu, $d=50$ đặc trưng và $z_i=x_i^\top w+b$, nhóm cực tiểu hoá
 \[
-  f(w,b)=\frac{1}{n}\sum_{i=1}^n \ell(z_i,y_i)+\frac{\lambda}{2}\lVert w\rVert_2^2,
+  f(w,b)=\frac1n\sum_{i=1}^n\ell(z_i,y_i)+\frac{\lambda}{2}\lVert w\rVert_2^2,
   \qquad \lambda=10^{-4}.
 \]
-Hồi quy tuyến tính dùng $\ell(z,y)=(z-y)^2/2$. Hồi quy logistic dùng
-$\ell(z,y)=\log(1+e^z)-yz$ với $y\in\{0,1\}$. Hệ số chặn $b$ không chịu phạt.
+Hồi quy tuyến tính dùng $\ell=(z-y)^2/2$, logistic dùng $\ell=\log(1+e^z)-yz$ với $y\in\{0,1\}$.
+Cả hai đều không phạt hệ số chặn $b$.
 
 \subsection{Dữ liệu tổng hợp}
-Đặt $x_{ij}=a_j(\sqrt{\rho}\,g_i+\sqrt{1-\rho}\,e_{ij}+m)$, trong đó $g_i,e_{ij}$ độc lập, chuẩn tắc.
-Các $a_j$ trải đều theo thang log từ 1 tới $r$. Mỗi phần tử có xác suất $s$ bị đặt bằng 0.
-Từ cấu hình gốc $(r,\rho,s,m)=(100,0,0,0)$, nhóm thay đổi từng đặc tính.
-Lưới gồm $11$ cấu hình, $2$ mô hình, $3$ trạng thái, $4$ thuật toán và $5$ hạt giống,
-tổng cộng $1\,320$ lượt chạy.
+Nhóm sinh $x_{ij}=a_j(\sqrt{\rho}\,g_i+\sqrt{1-\rho}\,e_{ij}+m)$ với $g_i,e_{ij}$ độc lập, chuẩn tắc.
+Các $a_j$ trải đều theo thang log từ 1 đến $r$. Mỗi phần tử có xác suất $s$ bị đặt bằng 0.
+Thay từng đặc tính từ $(r,\rho,s,m)=(100,0,0,0)$ cho 11 cấu hình. Với 2 mô hình, 3 trạng thái,
+4 thuật toán và 5 hạt giống, nhóm chạy $1\,320$ lượt.
 
 \TenBang{bang:du-lieu}{Mức đặt và số đo tương ứng trong \Ma{chi\_tiet\_luoi.csv}.}
 {\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}%
@@ -145,17 +157,15 @@ Tương quan $\rho$ & 0 & 0,5 & 0,9 & 0,99 & 0,018 & 0,497 & 0,900 & 0,990 \\
 \bottomrule
 \end{tabular*}\par}
 
-Với $X_{\mathrm{z}}$ đã chuẩn hoá, đặt $\eta=X_{\mathrm{z}}u+b_0$, $u\sim\mathcal N(0,I/d)$ và $b_0\sim\mathcal N(0,1)$.
-Nhãn tuyến tính bằng $\eta_i+0{,}5\,\varepsilon_i$, $\varepsilon_i\sim\mathcal N(0,1)$.
-Nhãn logistic bằng 1 với xác suất $(1+e^{-\eta_i})^{-1}$.
-Cách sinh này tránh làm sigmoid bão hoà chỉ vì một cột có thang đo lớn.
+Để tránh bão hoà sigmoid do thang đo, nhóm sinh $\eta=X_{\mathrm z}u+b_0$ từ dữ liệu đã chuẩn hoá,
+$u\sim\mathcal N(0,I/d)$, $b_0\sim\mathcal N(0,1)$. Nhãn tuyến tính là $\eta_i+0{,}5\,\varepsilon_i$,
+$\varepsilon_i\sim\mathcal N(0,1)$. Nhãn logistic bằng 1 với xác suất $(1+e^{-\eta_i})^{-1}$.
 
 \subsection{Ba cách biểu diễn cùng một bài toán}
-Với trung bình $\bar x_j$ và độ lệch chuẩn $\sigma_j$, nhóm so sánh $x_{ij}$ (\Ma{tho}),
-$x_{ij}/\sigma_j$ (\Ma{co\_gian}) và $(x_{ij}-\bar x_j)/\sigma_j$ (\Ma{zscore}).
-Khi chia cột cho $\sigma_j$, nhóm đặt $v_j=\sigma_j w_j$ và giữ phần phạt
-$\frac{\lambda}{2}\sum_j(v_j/\sigma_j)^2$. Nếu trừ tâm, hệ số chặn thành
-$b+\bar x^\top w$. Ba hệ cho cùng giá trị hàm tại các điểm tương ứng.
+Nhóm so sánh $x_{ij}$ (\Ma{tho}), $x_{ij}/\sigma_j$ (\Ma{co\_gian}) và $(x_{ij}-\bar x_j)/\sigma_j$
+(\Ma{zscore}), với $\bar x_j,\sigma_j$ là trung bình và độ lệch chuẩn cột. Khi chia cột cho $\sigma_j$,
+đặt $v_j=\sigma_j w_j$, giữ phạt $\frac{\lambda}{2}\sum_j(v_j/\sigma_j)^2$. Nếu trừ tâm, đổi hệ số chặn
+thành $c=b+\bar x^\top w$. Nhờ vậy, giá trị hàm tại các điểm tương ứng giữ nguyên.
 
 % Trung vị kappa trên 5 hạt, tách theo ma_cau_hinh và trang_thai.
 \textbf{Số điều kiện (D2.1--D2.3).} Trên bài tuyến tính, z-score giảm trung vị
@@ -164,14 +174,13 @@ $1{,}78$ ở $r=1\,000$ và từ $2{,}85\times10^{10}$ xuống $1{,}84$ ở $m=1
 Với $\rho=0{,}99$, tương quan vẫn giữ nguyên nên $\kappa$ còn $6\,890$ (dự đoán $5\,000$).
 
 \subsection{Nguồn nghiệm đối chứng}
-Nhóm giải trong hệ z-score rồi đổi nghiệm $\theta^\star$ về hệ gốc. Cả bốn thuật toán dùng $f^\star=f(\theta^\star)$.
+Nhóm giải trong hệ z-score rồi đổi nghiệm $\theta^\star$ về hệ gốc để tính $f^\star$ chung cho cả bốn thuật toán.
 
-\textbf{Tuyến tính.} Hàm \Ma{numpy.linalg.lstsq} (NumPy 2.5.3) giải hệ bình phương
-tối thiểu có thêm các hàng biểu diễn phần phạt trên $w$. Cột ứng với $b$ ở các hàng này bằng $0$.
+\textbf{Tuyến tính.} \Ma{numpy.linalg.lstsq} (NumPy 2.5.3) giải hệ bình phương tối thiểu bổ sung
+các hàng phạt $w$, với hệ số của $b$ bằng 0 trên các hàng này.
 
-\textbf{Logistic.} Nhóm dùng \Ma{scipy.optimize.minimize} (SciPy 1.18.1) với
-\Ma{trust-exact} và Hessian giải tích. Nghiệm chỉ được chấp nhận khi
-$\lVert\nabla f\rVert_\infty\le 10^{-8}$ trong hệ z-score.
+\textbf{Logistic.} \Ma{scipy.optimize.minimize} (SciPy 1.18.1) dùng \Ma{trust-exact} và Hessian giải tích.
+Nhóm chỉ nhận nghiệm có $\lVert\nabla f\rVert_\infty\le10^{-8}$ trong hệ z-score.
 
 \clearpage
 % Mục 2. Cài đặt trong src/b2/thuat_toan.py và src/b2/do_dac.py.
@@ -245,20 +254,16 @@ Nhóm đặt \Ma{ftol} và \Ma{gtol} bằng 0, kiểm tra $h_k$ qua \Ma{callback
 % Mục 3. Các mốc D2.4, D3.4 lấy từ report/du_doan.md.
 % Mỗi cặp (ma_cau_hinh, hat_giong) chỉ đóng góp một nghiệm cho mỗi mô hình.
 \clearpage
+\begingroup
+\setlength{\parskip}{4pt}
 \section{Độ chính xác: sai số đo được và nguồn gốc}\label{muc:chinhxac}
 
-Khi một thuật toán dừng, giá trị hàm còn cách cực tiểu bao xa?
-Nhóm kiểm tra riêng độ tin cậy của mốc $f^\star$, độ hụt còn lại khi dừng
-và mức độ nhạy của nghiệm với sai số làm tròn.
-
 \subsection{Sai số nghiệm đối chứng}
-Tại cực tiểu của bài toán khả vi không ràng buộc, gradient bằng $0$.
-Vì vậy, nhóm kiểm tra thành phần có trị tuyệt đối lớn nhất của
-$\nabla f(\theta^\star)$. Mỗi mô hình có $11\times 5=55$ nghiệm. Mỗi nghiệm được dùng
-chung cho ba trạng thái và bốn thuật toán nên chỉ được đếm một lần.
+Gradient tại cực tiểu bằng 0. Nhóm kiểm tra $11\times5=55$ nghiệm mỗi mô hình trong hệ gốc,
+mỗi nghiệm tính một lần dù cả ba trạng thái và bốn thuật toán dùng chung $f^\star$.
 
-\TenBang{bang:doichung}{Chuẩn $\lVert\nabla f(\theta^\star)\rVert_\infty$ đo lại trong hệ gốc trên toàn bộ lưới.}
-{\small\renewcommand{\arraystretch}{1.15}%
+\TenBang{bang:doichung}{Chuẩn $\lVert\nabla f(\theta^\star)\rVert_\infty$ tại nghiệm đối chứng trong hệ gốc.}
+{\small\renewcommand{\arraystretch}{1.06}%
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
 \textbf{Mô hình} & \textbf{Nhỏ nhất} & \textbf{Lớn nhất} & \textbf{Số nghiệm vượt $10^{-10}$} \\
@@ -268,64 +273,34 @@ Logistic   & $5{,}33\times10^{-17}$ & $1{,}97\times10^{-6}$  & 23/55 \\
 \bottomrule
 \end{tabular*}\par}
 
-\textbf{Kiểm tra chéo trên bài tuyến tính.} Ở cấu hình gốc, nhóm giải lại bằng
-\Ma{trust-exact} rồi so với nghiệm \Ma{lstsq} trong cùng hệ toạ độ.
-Sai khác tương đối lớn nhất qua năm hạt giống là
-\[
-  \max\frac{\lVert\theta_{\mathrm{lstsq}}-\theta_{\mathrm{trust}}\rVert_2}
-                 {\lVert\theta_{\mathrm{lstsq}}\rVert_2}
-  =1{,}69\times10^{-15}.
-\]
-Hai cách giải cho kết quả khớp nhau trong ngưỡng $10^{-8}$ dự đoán ở D3.4.
-Phép kiểm tra này chỉ áp dụng cho cấu hình gốc.
+\textbf{Tuyến tính (D3.4).} Ở cấu hình gốc, nhóm dùng \Ma{trust-exact} để kiểm tra chéo \Ma{lstsq}.
+Sai khác tương đối $\lVert\theta_{\mathrm{lstsq}}-\theta_{\mathrm{trust}}\rVert_2/\lVert\theta_{\mathrm{lstsq}}\rVert_2$
+lớn nhất trên 5 hạt là $1{,}69\times10^{-15}$, dưới mức dự đoán $10^{-8}$.
 
-\textbf{Vì sao logistic vượt dự đoán D3.4?} Bộ giải đặt \Ma{gtol} bằng $10^{-12}$.
-Khi mức giảm của hàm quá nhỏ, bộ giải có thể dừng trước khi đạt đích này.
-Nhóm hậu kiểm với ngưỡng $10^{-8}$ trong hệ z-score, còn Bảng~\ref{bang:doichung}
-đo trong hệ gốc. Từ $v_j=\sigma_jw_j$ và $c=b+\bar x^\top w$, quy tắc dây chuyền cho
-\[
-  \frac{\partial f}{\partial w_j}
-  =\sigma_j\frac{\partial f}{\partial v_j}
-   +\bar x_j\frac{\partial f}{\partial c}.
-\]
-Ở cấu hình gốc, hạt $0$, cùng một nghiệm logistic có chuẩn gradient
-$1{,}78\times10^{-10}$ trong hệ z-score và $5{,}12\times10^{-9}$ trong hệ gốc.
-Khi các cột lệch tâm mạnh, số hạng thứ hai có thể khuếch đại sai số.
-Giá trị lớn nhất ở Bảng~\ref{bang:doichung} xuất hiện tại $m=10$, hạt $0$.
-Như vậy, $23/55$ nghiệm vượt dự đoán $10^{-10}$ khi đo trên hệ gốc, dù
-chúng đều qua bước hậu kiểm trong hệ z-score.
+\textbf{Logistic (D3.4).} Khi hàm giảm quá ít, bộ giải có thể dừng trước khi đạt \Ma{gtol} $=10^{-12}$.
+Cả 55 nghiệm đều qua hậu kiểm $10^{-8}$ sau z-score, nhưng 23 nghiệm vượt dự đoán $10^{-10}$
+ở hệ gốc. Theo quy tắc dây chuyền, $\partial_{w_j} f=\sigma_j\partial_{v_j} f+\bar x_j\partial_c f$,
+nên thang đo và lệch tâm có thể khuếch đại gradient. Ở hạt 0, chuẩn này tăng từ $1{,}78\times10^{-10}$
+lên $5{,}12\times10^{-9}$ tại cấu hình gốc và đạt cực đại của lưới ở $m=10$.
 
-% mu lấy trong chi_tiet_luoi.csv, hệ zscore. Không dùng mu cục bộ như cận toàn cục.
-\textbf{Ảnh hưởng lên mốc $f^\star$.} Gọi $g$ và $H$ là gradient và Hessian tại
-nghiệm đối chứng trong hệ z-score. Trên lưới logistic, trị riêng nhỏ nhất
-$\mu$ của $H$ đạt mức thấp nhất $3{,}65\times10^{-5}$ ở $s=0{,}99$, hạt $2$.
-Dùng xấp xỉ bậc hai quanh nghiệm và ngưỡng hậu kiểm cho 51 tham số, nhóm
-ước lượng sai lệch $\Delta f_{\mathrm{ref}}$ của giá trị đối chứng bằng
+% Hệ z-score, chi_tiet_luoi.csv. Xấp xỉ bậc hai chỉ có giá trị cục bộ.
+\textbf{Ảnh hưởng lên $f^\star$.} Với gradient $g$ và Hessian $H$ tại nghiệm logistic sau z-score,
+$\mu=\lambda_{\min}(H)$ nhỏ nhất là $3{,}65\times10^{-5}$ ở $s=0{,}99$, hạt 2. Xấp xỉ bậc hai cục bộ cho
 \[
   \Delta f_{\mathrm{ref}}\approx\tfrac12 g^\top H^{-1}g
   \le\frac{\lVert g\rVert_2^2}{2\mu}
-  \le \frac{51\,(10^{-8})^2}{2\mu}
-  \approx 7\times10^{-11}.
+  \le\frac{51\,(10^{-8})^2}{2\mu}\approx7\times10^{-11}.
 \]
-Hessian logistic thay đổi theo điểm lặp nên đây là ước lượng cục bộ. Để xét tác động
-đến quyết định dừng, nhóm so sánh ước lượng này với
-$10^{-6}\bigl(f(\theta_0)-f^\star\bigr)$ trong cùng đơn vị giá trị hàm.
 
 \subsection{Sai số dừng tối ưu}
-% Ví dụ dưới đây lấy đúng một lượt trong nesterov_ba_nguon_sai_so.csv.
-Xét GD trên bài logistic ở cấu hình gốc, hệ z-score, hạt $0$. Sau 14 vòng,
-$f(\theta_{14})=0{,}5595150480$ và $f^\star=0{,}5595148929$. Chênh lệch tuyệt đối
-là $1{,}55\times10^{-7}$, còn độ hụt tương đối là $h_{14}=8{,}67\times10^{-7}$.
-Ở lượt này, ngưỡng dừng quy về giá trị hàm xấp xỉ $1{,}79\times10^{-7}$,
-lớn hơn nhiều so với ước lượng sai lệch của $f^\star$. Sai số nghiệm đối chứng
-vì vậy ít có khả năng làm thay đổi quyết định dừng ở vòng 14.
+% Một lượt trong nesterov_ba_nguon_sai_so.csv.
+Với GD logistic ở cấu hình gốc sau z-score, hạt 0, $f(\theta_{14})=0{,}5595150480$ và
+$f^\star=0{,}5595148929$. Độ hụt $h_{14}=8{,}67\times10^{-7}$ tương ứng với chênh lệch tuyệt đối
+$1{,}55\times10^{-7}$. Khoảng cách đến ngưỡng dừng $1{,}79\times10^{-7}$ lớn hơn nhiều so với
+sai lệch ước tính của $f^\star$, nên sai lệch này khó làm đổi quyết định dừng.
 
-
-\clearpage
-% Bảng tổng hợp từ chi_tiet_luoi.csv, trung vị tính riêng theo thuật toán và mô hình.
-\textbf{Đạt ngưỡng và chạm trần.} Trong $1\,320$ lượt chạy, $1\,112$ lượt đạt
-$h_k\le 10^{-6}$ và 208 lượt dừng ở trần $10\,000$ vòng. Bảng~\ref{bang:dung}
-tách số vòng cần để đạt ngưỡng trên cấu hình gốc khỏi số lượt chạm trần trên toàn lưới.
+% Trung vị từng mô hình và thuật toán trong chi_tiet_luoi.csv.
+Trên toàn lưới, $1\,112/1\,320$ lượt đạt $h_k\le10^{-6}$. Còn 208 lượt chạm trần $10\,000$ vòng.
 
 \TenBang{bang:dung}{Trung vị số vòng ở cấu hình gốc sau z-score và số lượt chạm trần.}
 {\small\renewcommand{\arraystretch}{1.10}%
@@ -343,35 +318,27 @@ L-BFGS   & 4 & 5  & 4 & 2 \\
 \bottomrule
 \end{tabular*}\par}
 
-\textbf{Vì sao GD chỉ cần 7 vòng?} GD chạm trần trên dữ liệu thô ở $r=100$ và $1\,000$ như D2.4 dự đoán.
-Sau z-score, D2.4 dự đoán GD cần 20--30 vòng.
-Với bài tuyến tính, gọi $\lambda_i$ là trị riêng của Hessian và $e_{i,0}$
-là thành phần sai số ban đầu theo hướng riêng thứ $i$. Khi dùng bước $1/L$,
+\textbf{Vì sao GD chỉ cần 7 vòng sau z-score (D2.4)?} Trên dữ liệu thô, GD chạm trần ở $r=100$
+và $1\,000$. Với bài tuyến tính, gọi $e_{i,0}$ là sai số ban đầu theo hướng ứng với trị riêng
+$\lambda_i$ của Hessian. Khi GD dùng bước $1/L$, độ hụt tuyệt đối sau $k$ vòng là
 \[
   f(\theta_k)-f^\star
-  =\frac12\sum_i\lambda_i e_{i,0}^2
-      \left(1-\frac{\lambda_i}{L}\right)^{2k}.
+  =\tfrac12\sum_i\lambda_i e_{i,0}^2(1-\lambda_i/L)^{2k}.
 \]
-Dự đoán ban đầu dùng $\kappa\ln(10^6)$ và giả định sai số tập trung vào hướng
-chậm nhất. Công thức trên cho thấy giá trị hàm giảm theo \emph{bình phương}
-hệ số co của sai số tham số. Với $\kappa\approx1{,}84$, ngay cả hướng chậm nhất
-cũng chỉ cần khoảng 9 vòng. Các hướng khác giảm nhanh hơn nên số đo 6--8 vòng
-phù hợp với phổ độ cong. Trên hàm bậc hai ở Bảng~\ref{bang:quet}, độ dốc log--log
-của số vòng GD theo $\kappa$ từ 10 đến $1\,000$ là $0{,}846$, thấp hơn mức 1
-của cận lý thuyết.
+Dự đoán 20--30 vòng dựa trên $\kappa\ln(10^6)$ chỉ xét hướng chậm nhất. Độ hụt giảm theo
+\emph{bình phương} hệ số co. Sau z-score, $\kappa\approx1{,}84$ nên ngay hướng chậm nhất
+cũng chỉ cần khoảng 9 vòng, phù hợp với 6--8 vòng đo được. Ở Bảng~\ref{bang:quet}, độ dốc
+log--log số vòng GD theo $\kappa$ từ 10 đến $1\,000$ là $0{,}846$, dưới mức lý thuyết 1.
 
-\textbf{Vì sao logistic cần 16 vòng?} Ở cùng cấu hình sau z-score, trung vị
-$\kappa$ của logistic là $2{,}38$. Bước GD dựa trên cận toàn cục $L$,
-trong khi trung vị của $L/\lambda_{\max}(H(\theta^\star))$ là $1{,}39$.
-Bước $1/L$ vì thế ngắn hơn bước tính theo độ cong lớn nhất tại nghiệm.
-Chỉ nhìn vào $\kappa$ tại nghiệm sẽ bỏ qua khác biệt này.
+\textbf{Với logistic}, GD cần 16 vòng. Trung vị $\kappa$ tại nghiệm là $2{,}38$, nhưng GD dùng
+cận toàn cục $L$. Trung vị $L/\lambda_{\max}(H(\theta^\star))=1{,}39$ nên bước $1/L$ ngắn hơn
+bước tính theo độ cong lớn nhất tại nghiệm.
 
-\textbf{Cùng chạm trần nhưng còn cách đích bao xa?} Bảng~\ref{bang:chamtran}
-so sánh hai lượt GD trên bài tuyến tính dùng cùng hạt giống. Lượt thứ nhất
-đã gần đạt ngưỡng, trong khi lượt thứ hai còn hơn một phần ba độ hụt ban đầu.
-
-\TenBang{bang:chamtran}{Độ hụt của GD sau $10\,000$ vòng, hạt giống $2$.}
-{\small\renewcommand{\arraystretch}{1.15}%
+\clearpage
+\linespread{1.06}\selectfont
+\setlength{\parskip}{3.5pt}
+\TenBang{bang:chamtran}{Hai lượt GD tuyến tính cùng chạm trần $10\,000$ vòng, hạt 2.}
+{\small\renewcommand{\arraystretch}{1.05}%
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
 \toprule
 \textbf{Cấu hình} & \textbf{Trạng thái} & \textbf{Số điều kiện $\kappa$} & \textbf{Độ hụt cuối $h_k$} \\
@@ -381,33 +348,27 @@ Thang đo $r=1\,000$ & \Ma{tho}      & $1{,}08\times10^6$ & $0{,}354$ \\
 \bottomrule
 \end{tabular*}\par}
 
-Ở cả hai lượt, số vòng cần để hội tụ lớn hơn $10\,000$ nhưng chưa biết chính xác.
-Nếu chỉ lượt thô chạm trần, nhóm báo cận dưới $10\,000/K_{\mathrm{zscore}}$
-cho tỉ số vòng, với $K_{\mathrm{zscore}}$ là số vòng đạt ngưỡng sau chuẩn hoá.
-Nhóm không đưa các cặp này vào khoảng tin cậy hai phía.
+GD gần đạt ngưỡng ở $m=1$ nhưng còn hơn một phần ba độ hụt ban đầu ở $r=1\,000$.
+Khi chỉ lượt thô chạm trần, tỉ số vòng có cận dưới $10\,000/K_{\mathrm{zscore}}$ (mục 7.1).
 
 \subsection{Sai số làm tròn và chỉ báo độ nhạy}
-Với \Ma{float64}, $\epsilon_{64}\approx2{,}22\times10^{-16}$. Ở cấu hình gốc,
-$\epsilon_{64}\kappa$ lớn nhất là $3{,}23\times10^{-12}$. Với logistic thô ở $m=10$,
-hạt $0$, $\kappa\approx3{,}12\times10^{10}$ nên tích này đạt $6{,}93\times10^{-6}$,
-gần dự đoán D3.4. Sau z-score, giá trị lớn nhất trên năm hạt chỉ còn $6{,}52\times10^{-16}$.
-Tích này cho biết mức nhạy của nghiệm với nhiễu số học. Nhóm chưa đo trực tiếp sai số
-làm tròn bằng nghiệm có độ chính xác cao hơn và không dùng tích này để kết luận hội tụ.
+Với \Ma{float64}, $\epsilon_{64}\approx2{,}22\times10^{-16}$ và $\epsilon_{64}\kappa$ tối đa ở cấu hình gốc là $3{,}23\times10^{-12}$.
+Ở $m=10$, hạt 0, logistic thô có $\kappa\approx3{,}12\times10^{10}$ nên tích này đạt $6{,}93\times10^{-6}$,
+gần dự đoán D3.4. Sau z-score, mức cao nhất trên 5 hạt là $6{,}52\times10^{-16}$. Đây là chỉ báo
+độ nhạy. Để đo sai số làm tròn thực tế, cần đối chiếu với nghiệm chính xác hơn.
 
-{\small\emph{Nguồn số liệu.} \Ma{chi\_tiet\_luoi.csv}, \Ma{nesterov\_ba\_nguon\_sai\_so.csv}
-và \Ma{nesterov\_quet\_kappa.csv} trong thư mục \Ma{results/}.\par}
+{\small\emph{Nguồn.} \Ma{chi\_tiet\_luoi.csv}, \Ma{nesterov\_ba\_nguon\_sai\_so.csv} và \Ma{nesterov\_quet\_kappa.csv}.\par}
 
 
 % Mục 4. Thời gian lấy từ bản chốt 19/12. bo_nho.csv là phép đo độc lập.
 % T/K: results/chi_phi.csv. Số vòng và thời gian hội tụ: results/chi_tiet_luoi.csv.
 % Tỉ số D5.1: results/khoang_tin_cay.csv. Độ dốc thời gian: results/do_doc_log_log.csv.
-\clearpage
 \section{Độ phức tạp và chi phí}\label{muc:chiphi}
 
 \subsection{Chi phí mỗi vòng và bộ nhớ}
-Gọi $T$ là thời gian tối ưu, $K$ là số vòng và $G$ là số lần tính gradient.
-\Ma{f\_va\_grad} nhân với $X$ và $X^\top$, còn \Ma{f} chỉ nhân với $X$. Với $d=50$, chi phí mỗi gradient là $O(nd)$ khi lưu dày, $O(\mathrm{nnz}+n)$ với CSR
-vì vẫn phải xử lý vector phần dư dài $n$.
+$T,K,G$ lần lượt là thời gian tối ưu, số vòng và số lần tính gradient. Tính $f$ cần $Xw$.
+Gradient cần thêm $X^\top\delta$ với phần dư $\delta$ dài $n$. Với $d=50$, chi phí là $O(nd)$ khi lưu dày và
+$O(\mathrm{nnz}+n)$ với CSR.
 
 \TenBang{bang:moivong}{Thời gian mỗi vòng ở cấu hình gốc, dữ liệu thô, $n=2\,000$ (đơn vị $\mu$s).}
 {\small\renewcommand{\arraystretch}{1.1}%
@@ -422,38 +383,34 @@ L-BFGS & Tính hướng và tìm độ dài bước & 127,27 & 265,24 \\
 \bottomrule
 \end{tabular*}\par}
 
-GD và Adam tính cả gradient đầu ($G=K+1$). Nesterov tính $G=K$ gradient.
-L-BFGS có thể tính nhiều gradient mỗi vòng và tốn thêm $O(\ell d)$ để tìm hướng
-với $\ell=10$ cặp lịch sử. Trên bài tuyến tính, mỗi vòng L-BFGS tốn gấp $2{,}285$ lần GD,
-đúng dự đoán 2--5 lần (D5.2). Nesterov và Adam vượt dự đoán, gấp $2{,}26$ và $2{,}23$ lần GD.
+GD, Adam và Nesterov tính một gradient mỗi vòng. GD và Adam tính thêm một lần ban đầu
+($G=K+1$). L-BFGS tốn $O(\ell d)$ với $\ell=10$ cặp lịch sử và có thể cần nhiều gradient mỗi vòng.
 
-\textbf{Thời gian đến khi hội tụ.} Sau z-score ở cấu hình gốc tuyến tính, L-BFGS
-cần ít vòng hơn Nesterov nhưng có trung vị thời gian cao hơn trên năm hạt
-(4 vòng, $0{,}644$~ms so với 5 vòng, $0{,}361$~ms).
+\textbf{Chi phí và tốc độ (D5.2).} Trên bài tuyến tính thô, mỗi vòng L-BFGS tốn gấp $2{,}285$ lần GD,
+đúng dự đoán 2--5 lần. Nesterov và Adam vượt dự đoán ($2{,}26$ và $2{,}23$ lần).
+Sau z-score, L-BFGS ít vòng hơn nhưng lâu hơn Nesterov (trung vị 5 hạt là 4 vòng, $0{,}644$~ms
+so với 5 vòng, $0{,}361$~ms).
 
-\textbf{D5.1 đánh giá thấp lợi ích của z-score.} Với L-BFGS, trung bình nhân
-của tỉ số vòng thô trên z-score (tuyến tính / logistic) là 78,12 / 62,02 ở $r=100$
-và 714,16 / 611,22 ở $r=1\,000$, vượt dự đoán 5--30 và 20--150 lần.
-Mười cặp lịch sử khó bù chênh lệch độ cong theo nhiều hướng cùng lúc.
+\textbf{L-BFGS (D5.1).} Tỉ số vòng thô trên z-score (trung bình nhân, tuyến tính / logistic) đạt
+78,12 / 62,02 ở $r=100$ và 714,16 / 611,22 ở $r=1\,000$, vượt dự đoán 5--30 và 20--150 lần.
+Mười cặp lịch sử khó bù chênh lệch độ cong theo nhiều hướng.
 
-\textbf{Bộ nhớ (D5.4).} Với $n=2\,000$ và độ thưa 99\%, dung lượng ước tính của
-$X$ là 800~KB nếu lưu dày và khoảng 20~KB nếu lưu CSR (970 giá trị \Ma{float64},
-chỉ số \Ma{int32}). Bộ nhớ làm việc là $O(n+d)$, riêng L-BFGS cần $O(n+\ell d)$.
-Ở hạt 0 của lưới chính, cấu hình gốc sau z-score, đỉnh cấp phát của L-BFGS gấp
-$1{,}60$ lần GD trên bài tuyến tính và $1{,}37$ lần trên logistic.
+\textbf{Bộ nhớ (D5.4).} Với $n=2\,000$, $s=0{,}99$, $X$ tốn 800~KB nếu lưu dày, khoảng 20~KB với CSR
+(970 số \Ma{float64}, chỉ số \Ma{int32}). Bộ nhớ làm việc là $O(n+d)$, riêng L-BFGS là $O(n+\ell d)$.
+Ở cấu hình gốc sau z-score, hạt 0, bộ nhớ đỉnh của L-BFGS gấp $1{,}60$ lần GD trên bài tuyến tính
+và $1{,}37$ lần trên logistic.
 
-Nhóm đo riêng tối đa 50 vòng bằng \Ma{tracemalloc}, loại trừ $X,y$. Phép đo có thể bỏ sót
-cấp phát ngoài Python. Trong \Ma{bo\_nho.csv}, 36 độ dốc của GD, Nesterov và Adam
-($0{,}931$--$0{,}979$) vượt dự đoán $0{,}4$--$0{,}9$.
-Với L-BFGS, 6 nhóm tuyến tính ($0{,}662$--$0{,}666$) đạt dự đoán $0{,}2$--$0{,}7$,
-6 nhóm logistic ($0{,}759$--$0{,}763$) vượt. Vector tạm dài $n$ cho độ dốc tiệm cận 1.
-Bộ nhớ cố định cho lịch sử và SciPy làm độ dốc L-BFGS thấp hơn.
+Nhóm đo riêng tối đa 50 vòng bằng \Ma{tracemalloc}, loại trừ $X,y$. Phép đo có thể bỏ sót cấp phát
+ngoài Python. Trong \Ma{bo\_nho.csv}, cả 36 độ dốc của GD, Nesterov và Adam ($0{,}931$--$0{,}979$)
+vượt dự đoán $0{,}4$--$0{,}9$. Với L-BFGS, 6 nhóm tuyến tính ($0{,}662$--$0{,}666$) đạt dự đoán
+$0{,}2$--$0{,}7$, 6 nhóm logistic ($0{,}759$--$0{,}763$) vượt. Vector tạm dài $n$ cho độ dốc tiệm cận 1.
+Bộ nhớ cố định của SciPy và lịch sử làm độ dốc L-BFGS thấp hơn.
 
 \subsection{Độ dốc log--log của thời gian theo số mẫu}\label{muc:dodoc}
-Nhóm dùng một hạt riêng, bước Adam $0{,}001$, tắt dừng theo độ hụt và đặt trần 200 vòng.
-Với $n=1\,000$, $2\,000$, $4\,000$, $8\,000$, nhóm lấy trung vị $T$ qua 3 lần đo (15 với L-BFGS),
-chia cho $K$ hoặc $G$ thực tế rồi hồi quy trên thang log--log. Độ dốc lý thuyết là 1 khi
-$d$, mật độ và $G/K$ cố định.
+Với một hạt riêng và bước Adam $0{,}001$, nhóm tắt dừng theo độ hụt, đặt trần 200 vòng.
+Ở $n=1\,000$, $2\,000$, $4\,000$, $8\,000$, nhóm lấy trung vị $T$ qua 3 lần đo (15 với L-BFGS),
+chia cho $K$ hoặc $G$ thực tế rồi hồi quy log--log. Độ dốc lý thuyết là 1 khi $d$, mật độ và $G/K$ cố định.
+\clearpage
 
 % Trong từng ô, nửa trái là tuyến tính, nửa phải là logistic.
 \TenBang{bang:doc}{Độ dốc của $T/K$ và riêng L-BFGS thêm $T/G$ (tuyến tính / logistic).}
@@ -472,29 +429,28 @@ $d$, mật độ và $G/K$ cố định.
 \bottomrule
 \end{tabular*}\par}
 
+\textbf{Chi phí cố định và nhiễu (D5.3).} Với $t(n)\approx c_0+c_1n$, chi phí gọi hàm $c_0$ kéo độ dốc
+$c_1n/(c_0+c_1n)$ xuống dưới 1. Trên dữ liệu dày, 14/18 độ dốc của GD, Nesterov và Adam đạt
+dự đoán $0{,}6$--$0{,}95$. Với L-BFGS tuyến tính, chỉ hệ thô đạt $0{,}3$--$0{,}8$.
+Nhiễu trên bốn điểm có thể cho độ dốc trên 1 hoặc âm. GD tuyến tính trên CSR thô có độ dốc
+$-0{,}093$ với sai số chuẩn $0{,}177$, chưa đủ kết luận thời gian giảm theo $n$.
 
-\clearpage
-\textbf{Chi phí cố định và nhiễu (D5.3).} Với $t(n)\approx c_0+c_1n$, độ dốc
-$c_1n/(c_0+c_1n)$ thấp khi chi phí gọi hàm $c_0$ lớn. Trên dữ liệu dày, 14/18 độ dốc
-của GD, Nesterov và Adam khớp dự đoán $0{,}6$--$0{,}95$. Với L-BFGS tuyến tính,
-chỉ hệ thô đạt $0{,}3$--$0{,}8$. Nhiễu trên bốn điểm có thể làm độ dốc vượt 1 hoặc âm.
-Trên CSR thô, GD tuyến tính có độ dốc $-0{,}093$ với sai số chuẩn $0{,}177$,
-chưa đủ để kết luận thời gian giảm theo $n$.
-
-\textbf{L-BFGS dừng sớm.} Ở bốn cỡ dùng hồi quy, GD, Nesterov và Adam chạy đủ
-200 vòng. L-BFGS tuyến tính sau z-score hoặc co giãn chỉ chạy 9--17 vòng.
-Trên dữ liệu dày sau z-score, $G/K$ giảm từ $34/11$ ở $4\,000$ mẫu xuống $17/10$
-ở $8\,000$ mẫu. Vì $T/K=(T/G)(G/K)$, độ dốc theo vòng và theo lần tính gradient
-khác nhau ($1{,}000$ và $0{,}704$ ở Bảng~\ref{bang:doc}).
+\textbf{L-BFGS dừng sớm.} Ba thuật toán còn lại chạy đủ 200 vòng. L-BFGS tuyến tính sau z-score
+hoặc co giãn chỉ chạy 9--17 vòng. Trên dữ liệu dày sau z-score, $G/K$ đổi từ $34/11$ ở $4\,000$
+mẫu xuống $17/10$ ở $8\,000$ mẫu. Vì $T/K=(T/G)(G/K)$, hai độ dốc khác nhau
+($1{,}000$ và $0{,}704$).
 
 \subsection{Chi phí khi z-score làm mất độ thưa}
-Mỗi cỡ mở rộng đo 3 lần (5 với L-BFGS), trần 50 vòng.
-L-BFGS tuyến tính sau z-score hoặc co giãn dừng ở 7--9 vòng.\par
-\begingroup
-\noindent\makebox[\linewidth][c]{\includegraphics[width=.86\linewidth]{h4_chi_phi_log_log.png}}\par
-\refstepcounter{figure}\label{hinh:chiphi}
-{\centering\small\textbf{Hình~\thefigure.} Thời gian mỗi vòng. Hai cỡ $20\,000$ và $80\,000$ nằm ngoài hồi quy.\par}
-\endgroup
+\noindent\begin{minipage}[c]{.245\linewidth}
+  \raggedright\small
+  \refstepcounter{figure}\label{hinh:chiphi}
+  \textbf{\color{Xanh}Hình~\thefigure.} Thời gian mỗi vòng theo số mẫu.\par\medskip
+  Hai cỡ $20\,000$ và $80\,000$ nằm ngoài hồi quy. Nhóm đo 3 lần (5 với L-BFGS), trần 50 vòng.\par\medskip
+  Với bài tuyến tính, L-BFGS sau z-score hoặc co giãn dừng ở 7--9 vòng.
+\end{minipage}\hfill
+\begin{minipage}[c]{.74\linewidth}
+  \includegraphics[width=\linewidth]{h4_chi_phi_log_log.png}
+\end{minipage}\par
 
 \TenBang{bang:thua}{Tỉ số chi phí z-score trên thô ở độ thưa 99\% (tuyến tính / logistic).}
 {\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}%
@@ -508,14 +464,14 @@ L-BFGS tuyến tính sau z-score hoặc co giãn dừng ở 7--9 vòng.\par
 \bottomrule
 \end{tabular*}\par}
 
-\textbf{Đối chiếu D6.1 và D6.3.} Ở $2\,000$ mẫu tuyến tính, cả bốn tỉ số theo vòng dưới 1.
-Chi phí truy cập chỉ số CSR có thể lấn át lợi thế lưu thưa. Ở $8\,000$ mẫu, GD và Nesterov
-đạt dự đoán 1,5--5 lần, Adam đạt $0{,}98$.
-Ở $80\,000$ mẫu, CSR lưu $39\,969$ giá trị, z-score xử lý $4\,000\,000$ phần tử.
-Chi phí mỗi gradient tăng \textbf{3,51--6,09 lần}. Với logistic, mức tăng nhỏ hơn vì cả
-hai dạng đều tính \Ma{expit} và \Ma{logaddexp} trên $n$ phần tử.
+\textbf{Đối chiếu D6.1 và D6.3.} Ở $2\,000$ mẫu tuyến tính, cả bốn tỉ số theo vòng dưới 1. Chi phí
+truy cập chỉ số CSR có thể lấn át lợi ích của lưu thưa. Ở $8\,000$ mẫu, GD và Nesterov đạt dự đoán
+1,5--5 lần, Adam đạt $0{,}98$. Ở $80\,000$ mẫu, z-score xử lý $4\,000\,000$ phần tử thay cho $39\,969$
+giá trị khác 0, tốn gấp \textbf{3,51--6,09 lần} mỗi gradient. Logistic tăng ít hơn vì cả hai dạng
+đều tính \Ma{expit} và \Ma{logaddexp} trên $n$ phần tử.
 
-{\small\emph{Nguồn đo thời gian.} \Ma{chi\_phi.csv} và \Ma{do\_doc\_log\_log.csv} trong \Ma{results/}.\par}
+{\small\emph{Nguồn.} \Ma{chi\_phi.csv} và \Ma{do\_doc\_log\_log.csv} trong \Ma{results/}.\par}
+\endgroup
 
 % Mục 5. Các tham số trong config.yaml, các lần chạy trong chi_tiet_luoi.csv.
 % Trung vị theo từng trạng thái và trung bình nhân của các tỉ số ghép cặp
