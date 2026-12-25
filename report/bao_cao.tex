@@ -748,7 +748,7 @@ lệch $4{,}79$ lần. Trọng số logistic làm thay đổi độ cong. Ở h�
 \textbf{Phạm vi.} Với 5 hạt trên dữ liệu tổng hợp, $208/1\,320$ lượt chạm trần, riêng GD thô $90/110$.
 Nhóm sẽ tăng số hạt, thử dữ liệu thực, kiểm tra $r=30$, $m=3$ (D8.2) và so độ hụt ở cùng số phép nhân ma trận--vector.
 
-\textbf{Phép đo.} Nhóm chỉ đo trên một máy, cố định $\varepsilon=10^{-8}$ của Adam và chưa đo trực tiếp sai số làm tròn.
-Nhóm sẽ dùng nghiệm chính xác hơn, khảo sát $\varepsilon$ và đo cả chi phí chuẩn hoá, dò bước.
+\textbf{Phép đo.} Nhóm đo trên một máy, cố định $\varepsilon=10^{-8}$ (Adam) và 10 cặp lịch sử (L-BFGS), chưa đo trực tiếp
+sai số làm tròn. Nhóm sẽ khảo sát hai số này, dùng nghiệm chính xác hơn, đo cả chi phí z-score và dò bước.
 
 \end{document}
