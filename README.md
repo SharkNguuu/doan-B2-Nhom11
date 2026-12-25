@@ -60,7 +60,7 @@ python -m nbconvert --to notebook --execute --inplace Nhom11_DoAn.ipynb   # ho�
 | Lệnh | Thời gian | Nguồn |
 |---|---:|---|
 | `python scripts/run_all.py --config config.yaml` | 605,9 giây | [Nhật ký lần chạy chốt ngày 19/12](results/nhat_ky.log), Python 3.13.0, một luồng BLAS |
-| `pytest -q` | 6,8 giây | 66 kiểm thử thành công trên Windows, Python 3.13.17 |
+| `pytest -q` | 18,62 giây | 69 kiểm thử thành công trên Windows, Python 3.13.17 |
 | Sổ tay `Nhom11_DoAn.ipynb` | 3–4 phút | Chạy trọn trên Windows, Python 3.13.0 |
 
 Thời gian chạy toàn bộ đã gồm thí nghiệm mở rộng trên dữ liệu thưa ở 20 000 và 80 000 mẫu.
@@ -166,7 +166,7 @@ bằng 0. Nhóm ghép các lượt chạy cùng hạt giống, tính trung bình
 - **Dữ liệu thưa 99%.** Trên bài tuyến tính với Adam, tỉ số `zscore/tho` của thời gian
   mỗi lần tính gradient tăng từ 0,52× ở 2 000 mẫu lên 6,09× ở 80 000 mẫu. Trừ trung bình
   làm ma trận trở nên dày. Trạng thái `co_gian` chỉ chia cho độ lệch chuẩn nên giữ được
-  cấu trúc thưa CSR. Xem [chi_phi.csv](results/chi_phi.csv) và [mục 4 của báo cáo](report/bao_cao.pdf).
+  cấu trúc thưa CSR. Xem [chi_phi.csv](results/chi_phi.csv) và [mục 4 của báo cáo](report/Nhom11_BaoCao.pdf).
 
 ## Hạn chế đã biết
 
