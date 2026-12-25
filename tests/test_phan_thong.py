@@ -3,14 +3,20 @@
 Khong thay the ba kiem thu bat buoc (Tuan phu trach); day la kiem thu don vi bo sung.
 """
 
+import copy
+from pathlib import Path
+
 import numpy as np
 import pytest
 import scipy.sparse as sp
 
 from b2.bai_toan import BaiToan, so_dieu_kien
-from b2.cau_hinh import CauHinhDuLieu, sinh_rng
+from b2.cau_hinh import CauHinhDuLieu, cau_hinh_con, doc_cau_hinh, sinh_rng
 from b2.sinh_du_lieu import do_dac_tinh, sinh_du_lieu
+from b2.thi_nghiem import chay_luoi_chinh
 from b2.thuat_toan import BoDung, gd
+
+GOC = Path(__file__).resolve().parents[1]
 
 
 def _sinh(c, hat, n=600, d=12):
@@ -150,3 +156,23 @@ def test_gd_so_vong_tang_theo_kappa():
         gd(bt, np.zeros(2), bd, L=kappa)
         vong.append(bd.so_vong)
     assert 5 < vong[1] / vong[0] < 20                # gan ti le 10 cua kappa
+
+
+def test_cau_hinh_con_giu_nguyen_lan_chay():
+    """Luoi con (so tay) cho dung so vong nhu ca luoi, va khong sua cau hinh goc."""
+    ch = doc_cau_hinh(GOC / "config_thu_nhanh.yaml")
+    ch["do_dac"].update(so_hat_giong=1, do_bo_nho=False)
+    truoc = copy.deepcopy(ch)
+    con = cau_hinh_con(ch, {"ti_le_thang_do": [100]}, mo_hinh=["tuyen_tinh"],
+                       trang_thai=["zscore"], thuat_toan=["gd", "lbfgs"])
+    assert ch == truoc
+    khoa = ["ma_cau_hinh", "mo_hinh", "trang_thai", "thuat_toan", "hat_giong"]
+    ca = chay_luoi_chinh(cau_hinh_con(ch, {"ti_le_thang_do": [1, 100]}))[0]
+    mot = chay_luoi_chinh(con)[0]
+    g = mot.merge(ca, on=khoa, suffixes=("", "_ca"), validate="one_to_one")
+    assert len(g) == len(mot) == 2
+    assert (g.so_vong == g.so_vong_ca).all() and (g.hut_cuoi == g.hut_cuoi_ca).all()
+    with pytest.raises(KeyError):
+        cau_hinh_con(ch, {"khong_co": [1]})
+    with pytest.raises(ValueError):
+        cau_hinh_con(ch, {"ti_le_thang_do": [1]}, thuat_toan=["sgd"])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -60,6 +61,31 @@ def liet_ke_cau_hinh(ch: dict) -> list[CauHinhDuLieu]:
             if c not in ket_qua:
                 ket_qua.append(c)
     return ket_qua
+
+
+def cau_hinh_con(ch: dict, ho_du_lieu: dict[str, list], mo_hinh: list[str] | None = None,
+                 trang_thai: list[str] | None = None,
+                 thuat_toan: list[str] | None = None) -> dict:
+    """Ban sao cua ch chi giu mot phan luoi (dung cho so tay). Khong sua ch.
+
+    Hat giong suy ra tu nhan cua tung cau hinh (sinh_rng), khong tu vi tri trong luoi,
+    nen phan luoi con cho dung du lieu va diem dau nhu khi chay ca luoi.
+    """
+    con = copy.deepcopy(ch)
+    for ten in ho_du_lieu:
+        if ten not in CAC_DAC_TINH:
+            raise KeyError(f"ho du lieu '{ten}' khong nam trong {CAC_DAC_TINH}")
+    con["du_lieu"]["ho_du_lieu"] = {k: list(v) for k, v in ho_du_lieu.items()}
+    for khoi, khoa, chon in (("bai_toan", "mo_hinh", mo_hinh),
+                             ("bai_toan", "trang_thai", trang_thai),
+                             ("thuat_toan", "danh_sach", thuat_toan)):
+        if chon is None:
+            continue
+        la = [x for x in chon if x not in ch[khoi][khoa]]
+        if la:
+            raise ValueError(f"{khoa} khong co trong config: {la}")
+        con[khoi][khoa] = list(chon)
+    return con
 
 
 def thuoc_ho(c: CauHinhDuLieu, goc: CauHinhDuLieu, ten_ho: str) -> bool:
