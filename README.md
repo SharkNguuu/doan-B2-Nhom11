@@ -32,7 +32,8 @@ Nếu PowerShell báo không cho chạy `activate`, chạy một lần lệnh
 
 `requirements.txt` sinh bằng `pip freeze` trong `.venv` nên mọi gói đều ghim đúng phiên bản.
 Ai thêm thư viện mới thì cài vào `.venv`, chạy lại `pip freeze > requirements.txt` và commit
-cùng với mã dùng thư viện đó.
+cùng với mã dùng thư viện đó. Riêng `pywinpty` chỉ có trên Windows nên dòng của gói này phải giữ
+điều kiện `; sys_platform == "win32"`.
 
 ## Cách chạy
 
@@ -44,12 +45,23 @@ pytest -q                                        # kiểm thử
 `config_thu_nhanh.yaml` là cấu hình nhỏ, ghi vào `results_thu_nhanh/`.
 Cấu hình này chỉ dùng để thử mã, không dùng cho báo cáo.
 
+### Sổ tay Jupyter
+
+[Nhom11_DoAn.ipynb](Nhom11_DoAn.ipynb) trình bày đồ án theo từng bước và chạy lại phần chính với cùng hạt giống.
+Sổ tay gọi các hàm trong `src/b2` và chỉ đọc `results/`, không ghi vào đó.
+
+```
+python -m notebook Nhom11_DoAn.ipynb                                   # mở rồi chọn Run > Run All Cells
+python -m nbconvert --to notebook --execute --inplace Nhom11_DoAn.ipynb   # hoặc chạy trọn từ dòng lệnh
+```
+
 ## Thời gian chạy đã đo
 
 | Lệnh | Thời gian | Nguồn |
 |---|---:|---|
 | `python scripts/run_all.py --config config.yaml` | 605,9 giây | [Nhật ký lần chạy chốt ngày 19/12](results/nhat_ky.log), Python 3.13.0, một luồng BLAS |
 | `pytest -q` | 6,8 giây | 66 kiểm thử thành công trên Windows, Python 3.13.17 |
+| Sổ tay `Nhom11_DoAn.ipynb` | 3–4 phút | Chạy trọn trên Windows, Python 3.13.0 |
 
 Thời gian chạy toàn bộ đã gồm thí nghiệm mở rộng trên dữ liệu thưa ở 20 000 và 80 000 mẫu.
 Giới hạn của đề là 15 phút cho `run_all.py` và 3 phút cho `pytest -q`.
@@ -77,6 +89,7 @@ trạng thái `tho`, `zscore` và `co_gian` cùng tối ưu một bài toán.
 ## Cấu trúc
 
 ```
+Nhom11_DoAn.ipynb     sổ tay trình bày, chạy lại phần chính trong vài phút
 config.yaml           mọi tham số và hạt giống
 scripts/run_all.py    điểm vào duy nhất
 src/b2/               sinh dữ liệu, bài toán, thuật toán, đo đạc, thống kê, vẽ hình
